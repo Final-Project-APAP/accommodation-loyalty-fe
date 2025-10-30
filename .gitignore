@@ -6,7 +6,7 @@
 .dbeaver-data-sources*.xml
 
 ### dotenv ###
-.env
+# .env
 
 ### Eclipse ###
 .metadata
