@@ -1,30 +1,5 @@
 <template>
   <div class="min-h-screen bg-gray-50">
-    <!-- Header -->
-    <header class="bg-white shadow-sm border-b">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between items-center py-4">
-          <div class="flex items-center space-x-4">
-            <h1 class="text-2xl font-bold text-gray-900">TravelAPAP</h1>
-          </div>
-          <nav class="flex space-x-6">
-            <RouterLink to="/property" 
-              class="text-sm font-medium text-blue-600 hover:text-blue-700 transition-colors">
-              Property
-            </RouterLink>
-            <RouterLink to="/bookings" 
-              class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors">
-              Bookings
-            </RouterLink>
-            <RouterLink to="/" 
-              class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors">
-              Statistics
-            </RouterLink>
-          </nav>
-        </div>
-      </div>
-    </header>
-
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <!-- Loading State -->
@@ -81,12 +56,15 @@
                 </button>
               </RouterLink>
               
-              <button 
-                @click="confirmDelete" 
-                class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
-              >
-                Delete Property
-              </button>
+              <DeletePropertyButton
+                :property-id="property.propertyId"
+                :property-name="property.propertyName"
+                button-text="Delete Property"
+                modal-title="Delete Property Confirmation"
+                modal-message="This will permanently delete this property and all associated data."
+                :loading="deleting"
+                @delete="handleDeleteProperty"
+              />
             </div>
           </div>
 
@@ -241,17 +219,13 @@
                   <table class="min-w-full">
                     <thead class="bg-gray-50">
                       <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Room ID</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Room Name</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Room</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
                         <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
                       </tr>
                     </thead>
                     <tbody class="bg-white divide-y divide-gray-200">
                       <tr v-for="room in roomType.rooms" :key="room.roomId" class="hover:bg-gray-50">
-                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
-                          {{ room.roomId }}
-                        </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-gray-900">
                           {{ room.name }}
                         </td>
@@ -317,31 +291,6 @@
         </div>
       </div>
     </main>
-
-    <!-- Delete Confirmation Modal -->
-    <div v-if="showDeleteModal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-      <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-        <h3 class="text-lg font-semibold text-gray-900 mb-2">Delete Property</h3>
-        <p class="text-gray-700 mb-6">
-          Are you sure you want to delete "{{ property?.propertyName }}"? This action cannot be undone.
-        </p>
-        <div class="flex space-x-4">
-          <button 
-            @click="showDeleteModal = false"
-            class="flex-1 px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50"
-          >
-            Cancel
-          </button>
-          <button 
-            @click="deleteProperty"
-            :disabled="deleting"
-            class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 disabled:opacity-50"
-          >
-            {{ deleting ? 'Deleting...' : 'Delete' }}
-          </button>
-        </div>
-      </div>
-    </div>
   </div>
 </template>
 
@@ -351,6 +300,7 @@ import { useRouter, useRoute, RouterLink } from 'vue-router'
 import { usePropertyStore } from '@/components/stores/property/property.store'
 import { useProvinceStore } from '@/components/stores/province/province.store'
 import type { PropertyDetailResponse, RoomForProperty } from '@/components/interfaces/property.interface'
+import DeletePropertyButton from '@/components/property/DeletePropertyButton.vue'
 
 // Props
 const props = defineProps<{
@@ -418,6 +368,24 @@ const fetchPropertyDetail = async () => {
     : undefined
   
   await propertyStore.fetchPropertyById(propertyId, checkInDate, checkOutDate)
+}
+
+const handleDeleteProperty = async (propertyId: string) => {
+  try {
+    deleting.value = true
+    console.log('🗑️ Deleting property from detail view:', propertyId)
+    
+    await propertyStore.deleteProperty(propertyId)
+    console.log('✅ Property deleted successfully')
+    
+    // Redirect to property list
+    router.push('/property')
+    
+  } catch (err) {
+    console.error('❌ Error deleting property:', err)
+  } finally {
+    deleting.value = false
+  }
 }
 
 // Apply date filter

@@ -33,28 +33,6 @@ onMounted(() => {
 
 <template>
   <div class="min-h-screen bg-gradient-to-br from-blue-50 to-indigo-100">
-    <!-- Header -->
-    <header class="bg-white shadow-sm border-b">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between items-center py-4">
-          <div class="flex items-center space-x-4">
-            <h1 class="text-2xl font-bold text-gray-900">TravelAPAP</h1>
-          </div>
-          <nav class="flex space-x-6">
-            <RouterLink to="/property" 
-              class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors">
-              Properties
-            </RouterLink>
-            <RouterLink to="/bookings" 
-              class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors">
-              Bookings
-            </RouterLink>
-            <span class="text-sm font-medium text-blue-600">Statistics</span>
-          </nav>
-        </div>
-      </div>
-    </header>
-
     <!-- Main Content -->
     <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
       <!-- Welcome Section -->

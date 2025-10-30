@@ -1,0 +1,206 @@
+<template>
+  <div class="bg-white rounded-lg shadow-sm p-6 mb-6">
+    <h3 class="text-lg font-semibold text-gray-900 mb-4">Filter Properties</h3>
+    
+    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+      <!-- Search Input -->
+      <VInput
+        id="search"
+        v-model="localFilters.search"
+        label="Search"
+        placeholder="Search by name..."
+      />
+
+      <!-- Type Filter -->
+      <VSelect
+        id="type"
+        v-model="localFilters.type"
+        label="Type"
+      >
+        <option value="">All Types</option>
+        <option value="1">Hotel</option>
+        <option value="2">Villa</option>
+        <option value="3">Apartment</option>
+      </VSelect>
+
+      <!-- Province Filter -->
+      <ProvinceSelect
+        v-model:selected-code="localFilters.provinceCode"
+        v-model:province-id="localFilters.province"
+        :required="false"
+      />
+
+      <!-- Status Filter -->
+      <VSelect
+        id="status"
+        v-model="localFilters.status"
+        label="Status"
+      >
+        <option value="">All Status</option>
+        <option value="1">Active</option>
+        <option value="0">Inactive</option>
+      </VSelect>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="flex justify-between items-center mt-6">
+      <button
+        @click="clearFilters"
+        class="px-4 py-2 text-gray-600 hover:text-gray-800 transition-colors"
+      >
+        Clear Filters
+      </button>
+
+      <div class="flex space-x-3">
+        <button
+          @click="applyFilters"
+          class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
+        >
+          Apply Filters
+        </button>
+        
+        <button
+          @click="resetFilters"
+          class="px-6 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
+        >
+          Reset
+        </button>
+      </div>
+    </div>
+
+    <!-- Filter Summary -->
+    <div v-if="hasActiveFilters" class="mt-4 p-3 bg-blue-50 rounded-lg">
+      <div class="flex flex-wrap gap-2">
+        <span class="text-sm text-blue-800">Active filters:</span>
+        <span v-if="localFilters.search" class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
+          Search: {{ localFilters.search }}
+          <button @click="localFilters.search = ''" class="ml-1 text-blue-600 hover:text-blue-800">×</button>
+        </span>
+        <span v-if="localFilters.type" class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
+          Type: {{ getTypeDisplayName(localFilters.type) }}
+          <button @click="localFilters.type = ''" class="ml-1 text-blue-600 hover:text-blue-800">×</button>
+        </span>
+        <span v-if="localFilters.provinceCode" class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
+          Province: {{ getProvinceDisplayName(localFilters.provinceCode) }}
+          <button @click="clearProvinceFilter" class="ml-1 text-blue-600 hover:text-blue-800">×</button>
+        </span>
+        <span v-if="localFilters.status" class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
+          Status: {{ getStatusDisplayName(localFilters.status) }}
+          <button @click="localFilters.status = ''" class="ml-1 text-blue-600 hover:text-blue-800">×</button>
+        </span>
+      </div>
+    </div>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { ref, computed, watch } from 'vue'
+import { useProvinceStore } from '@/components/stores/province/province.store'
+
+// Components
+import VInput from '@/components/common/VInput.vue'
+import VSelect from '@/components/common/VSelect.vue'
+import ProvinceSelect from './ProvinceSelect.vue'
+
+// Types
+interface PropertyFilters {
+  search: string
+  type: string
+  province: number
+  provinceCode: string
+  status: string
+}
+
+// Props
+interface Props {
+  modelValue?: PropertyFilters
+}
+
+const props = withDefaults(defineProps<Props>(), {
+  modelValue: () => ({
+    search: '',
+    type: '',
+    province: 0,
+    provinceCode: '',
+    status: ''
+  })
+})
+
+// Emits
+const emit = defineEmits<{
+  'update:modelValue': [value: PropertyFilters]
+  'apply': [filters: PropertyFilters]
+  'reset': []
+}>()
+
+// Store
+const provinceStore = useProvinceStore()
+
+// Reactive data
+const localFilters = ref<PropertyFilters>({ ...props.modelValue })
+
+// Watch for external changes
+watch(() => props.modelValue, (newVal) => {
+  localFilters.value = { ...newVal }
+}, { deep: true })
+
+// Watch for local changes
+watch(localFilters, (newVal) => {
+  emit('update:modelValue', { ...newVal })
+}, { deep: true })
+
+// Computed
+const hasActiveFilters = computed(() => {
+  return localFilters.value.search !== '' ||
+         localFilters.value.type !== '' ||
+         localFilters.value.provinceCode !== '' ||
+         localFilters.value.status !== ''
+})
+
+// Methods
+const applyFilters = () => {
+  emit('apply', { ...localFilters.value })
+}
+
+const resetFilters = () => {
+  localFilters.value = {
+    search: '',
+    type: '',
+    province: 0,
+    provinceCode: '',
+    status: ''
+  }
+  emit('reset')
+}
+
+const clearFilters = () => {
+  resetFilters()
+  applyFilters()
+}
+
+const clearProvinceFilter = () => {
+  localFilters.value.provinceCode = ''
+  localFilters.value.province = 0
+}
+
+const getTypeDisplayName = (type: string): string => {
+  switch (type) {
+    case '1': return 'Hotel'
+    case '2': return 'Villa'
+    case '3': return 'Apartment'
+    default: return type
+  }
+}
+
+const getProvinceDisplayName = (code: string): string => {
+  return provinceStore.getProvinceNameByCode(code)
+}
+
+const getStatusDisplayName = (status: string): string => {
+  switch (status) {
+    case '1': return 'Active'
+    case '0': return 'Inactive'
+    default: return status
+  }
+}
+</script>

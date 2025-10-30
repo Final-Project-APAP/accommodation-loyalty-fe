@@ -9,10 +9,10 @@ export interface CreateRoomTypeRequest {
 
 export interface UpdateRoomTypeRequest {
   roomTypeId: string;
-  roomTypeName: string;
-  description: string;
   price: number;
+  description: string;
   capacity: number;
+  facility: string;
 }
 
 export interface AddRoomTypesToPropertyRequest {

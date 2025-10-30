@@ -1,31 +1,9 @@
 <template>
   <div class="min-h-screen bg-gray-50">
-    <!-- Header -->
-    <header class="bg-white shadow-sm border-b">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div class="flex justify-between items-center py-4">
-          <div class="flex items-center space-x-4">
-            <h1 class="text-2xl font-bold text-gray-900">TravelAPAP</h1>
-          </div>
-          <nav class="flex space-x-6">
-            <span class="text-sm font-medium text-blue-600">Properties</span>
-            <RouterLink to="/bookings" 
-              class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors">
-              Bookings
-            </RouterLink>
-            <RouterLink to="/" 
-              class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors">
-              Statistics
-            </RouterLink>
-          </nav>
-        </div>
-      </div>
-    </header>
-
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <!-- Controls -->
-      <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+      <!-- Add Property Button -->
+      <div class="flex justify-between items-center mb-6">
         <RouterLink to="/property/create">
           <button class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center">
             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -34,42 +12,14 @@
             Add Property
           </button>
         </RouterLink>
-
-        <!-- Filters -->
-        <div class="flex flex-wrap gap-4">
-          <!-- Type Filter -->
-          <select 
-            v-model="filters.type" 
-            @change="handleFilterChange"
-            class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="">All Types</option>
-            <option value="1">Hotel</option>
-            <option value="2">Villa</option>
-            <option value="3">Apartment</option>
-          </select>
-
-          <!-- Status Filter -->
-          <select 
-            v-model="filters.activeStatus" 
-            @change="handleFilterChange"
-            class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-            <option value="">All Status</option>
-            <option value="1">Active</option>
-            <option value="0">Inactive</option>
-          </select>
-
-          <!-- Search -->
-          <input 
-            v-model="filters.search" 
-            @input="handleSearchChange"
-            type="text" 
-            placeholder="Search properties..."
-            class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
-          >
-        </div>
       </div>
+
+      <!-- ✅ Use PropertyFilter Component -->
+      <PropertyFilter
+        v-model="filters"
+        @apply="handleApplyFilters"
+        @reset="handleResetFilters"
+      />
 
       <!-- Loading State -->
       <div v-if="propertyStore.loading" class="flex justify-center items-center py-20">
@@ -136,11 +86,14 @@
                   {{ property.totalRoom }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                  <RouterLink :to="`/property/${property.propertyId}`">
-                    <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                      Detail
-                    </button>
-                  </RouterLink>
+                  <div class="flex space-x-2">
+                    <!-- Detail Button -->
+                    <RouterLink :to="`/property/${property.propertyId}`">
+                      <button class="px-3 py-1 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm">
+                        Detail
+                      </button>
+                    </RouterLink>
+                  </div>
                 </td>
               </tr>
             </tbody>
@@ -169,26 +122,34 @@
 import { ref, onMounted } from 'vue'
 import { RouterLink } from 'vue-router'
 import { usePropertyStore } from '@/components/stores/property/property.store'
+import { useProvinceStore } from '@/components/stores/province/province.store'
+
+// Components
+import PropertyFilter from '@/components/property/PropertyFilter.vue'
+import DeletePropertyButton from '@/components/property/DeletePropertyButton.vue'
 
 // Stores
 const propertyStore = usePropertyStore()
+const provinceStore = useProvinceStore()
 
 // Reactive data
 const filters = ref({
+  search: '',
   type: '',
-  activeStatus: '',
-  search: ''
+  province: 0,
+  provinceCode: '',
+  status: ''
 })
 
-// Load properties
+// Load properties with filters
 const loadProperties = async () => {
   const filterParams: any = {}
   
   if (filters.value.type) {
     filterParams.type = parseInt(filters.value.type)
   }
-  if (filters.value.activeStatus) {
-    filterParams.activeStatus = parseInt(filters.value.activeStatus)
+  if (filters.value.status) {
+    filterParams.activeStatus = parseInt(filters.value.status)
   }
   if (filters.value.search.trim()) {
     filterParams.search = filters.value.search.trim()
@@ -197,21 +158,45 @@ const loadProperties = async () => {
   await propertyStore.fetchAllProperties(filterParams)
 }
 
-// Handle filter changes
-const handleFilterChange = () => {
+// Filter handlers
+const handleApplyFilters = (appliedFilters: any) => {
+  console.log('🔍 Applying filters:', appliedFilters)
+  filters.value = { ...appliedFilters }
   loadProperties()
 }
 
-let searchTimeout: NodeJS.Timeout
-const handleSearchChange = () => {
-  // Debounce search
-  clearTimeout(searchTimeout)
-  searchTimeout = setTimeout(() => {
-    loadProperties()
-  }, 500)
+const handleResetFilters = () => {
+  console.log('🗑️ Resetting filters')
+  filters.value = {
+    search: '',
+    type: '',
+    province: 0,
+    provinceCode: '',
+    status: ''
+  }
+  loadProperties()
+}
+
+// Delete handler
+const handleDeleteProperty = async (propertyId: string) => {
+  try {
+    console.log('🗑️ Deleting property:', propertyId)
+    await propertyStore.deleteProperty(propertyId)
+    console.log('✅ Property deleted successfully')
+    
+    // Reload properties
+    await loadProperties()
+    
+  } catch (err) {
+    console.error('❌ Error deleting property:', err)
+  }
 }
 
 // Utility functions
+const getProvinceName = (provinceInt: number): string => {
+  return provinceStore.getProvinceNameByInteger(provinceInt)
+}
+
 const getTypeColorClass = (type: number): string => {
   const typeClasses = {
     1: 'bg-blue-100 text-blue-800',    // Hotel
@@ -228,7 +213,15 @@ const getStatusColorClass = (status: number): string => {
 }
 
 // Load data on mount
-onMounted(() => {
+onMounted(async () => {
+  // Load provinces first
+  try {
+    await provinceStore.fetchProvinces()
+  } catch (err) {
+    console.warn('⚠️ Failed to load provinces from API, using fallback data')
+  }
+  
+  // Then load properties
   loadProperties()
 })
 </script>

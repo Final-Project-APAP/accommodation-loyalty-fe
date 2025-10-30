@@ -12,12 +12,19 @@ export interface CreatePropertyRequest {
 
 export interface UpdatePropertyRequest {
   propertyId: string;
-  name: string;
-  description: string;
+  propertyName: string; // ✅ Update to match backend
   address: string;
-  category: string;
-  star: number;
-  phoneNumber: string;
+  description: string;
+  roomTypes: UpdateRoomTypeRequest[]; // ✅ Add room types for update
+}
+
+// ✅ Add interface for room type update
+export interface UpdateRoomTypeRequest {
+  roomTypeId: string;
+  price: number;
+  description: string;
+  capacity: number;
+  facility: string;
 }
 
 // ✅ Response DTOs sesuai backend
@@ -61,17 +68,23 @@ export interface RoomForProperty {
   status: number; // ✅ Backend uses 'status', not 'availabilityStatus'
 }
 
+// ✅ Update PropertyDetailUpdateResponse to match backend
 export interface PropertyDetailUpdateResponse {
   propertyId: string;
-  name: string;
-  description: string;
+  propertyName: string; // ✅ Match backend response
   address: string;
-  category: string;
-  star: number;
-  phoneNumber: string;
-  income: number;
-  createdDate: string;
-  updatedAt: string;
+  description: string;
+  roomTypes: RoomTypeDetailResponse[]; // ✅ Match backend
+}
+
+// ✅ Add interface for room type detail in update
+export interface RoomTypeDetailResponse {
+  roomTypeId: string;
+  name: string;
+  price: number;
+  description: string;
+  capacity: number;
+  facility: string;
 }
 
 export interface PropertyDetailForRoomType {

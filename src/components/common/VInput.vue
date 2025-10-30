@@ -4,7 +4,7 @@ withDefaults(defineProps<{
   label?: string | null;
   type?: string;
   name?: string;
-  modelValue: string;
+  modelValue: string | number; // ✅ Support both string and number
 }>(), {
   type: 'text',
   modelValue: '',
@@ -14,7 +14,13 @@ const emit = defineEmits(['update:modelValue'])
 const handleInput = (e: Event) => {
   const target = e.target as HTMLInputElement;
   if (target) {
-    emit('update:modelValue', target.value);
+    const value = target.value;
+    // ✅ Convert to number if input type is number
+    if (target.type === 'number' && value !== '') {
+      emit('update:modelValue', Number(value));
+    } else {
+      emit('update:modelValue', value);
+    }
   }
 }
 </script>

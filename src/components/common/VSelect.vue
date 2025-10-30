@@ -3,16 +3,22 @@ withDefaults(defineProps<{
   id: string;
   label?: string | null;
   name?: string;
-  modelValue: string;
+  modelValue: string | number; // ✅ Support both string and number
 }>(), {
   modelValue: '',
 });
 
 const emit = defineEmits(['update:modelValue'])
 const handleInput = (e: Event) => {
-  const target = e.target as HTMLInputElement;
+  const target = e.target as HTMLSelectElement;
   if (target) {
-    emit('update:modelValue', target.value);
+    const value = target.value;
+    // ✅ Try to convert to number if it's a valid number
+    if (value !== '' && !isNaN(Number(value))) {
+      emit('update:modelValue', Number(value));
+    } else {
+      emit('update:modelValue', value);
+    }
   }
 }
 </script>

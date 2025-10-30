@@ -7,5 +7,7 @@ import VNavbar from './components/layout/VNavbar.vue';
 <template>
   <Toaster position="top-center" richColors />
   <VNavbar />
-  <RouterView />
+  <div class="pt-16">
+    <RouterView />
+  </div>
 </template>

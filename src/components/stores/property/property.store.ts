@@ -313,9 +313,64 @@ export const usePropertyStore = defineStore('property', () => {
   }
 
   /**
-   * PUT /api/property/update - Update property
+   * GET /api/property/update/{id} - Get property detail for update
    */
-  const updateProperty = async (propertyData: UpdatePropertyRequest) => {
+  const fetchPropertyDetailForUpdate = async (id: string) => {
+    try {
+      setLoading(true)
+      clearError()
+
+      const url = `${API_BASE_URL}/api/property/update/${id}`
+      console.log('🚀 Fetching property detail for update from:', url)
+
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      })
+
+      console.log('📡 Response status:', response.status)
+
+      if (!response.ok) {
+        let errorMessage = `HTTP error! status: ${response.status}`
+        
+        try {
+          const errorData = await response.json()
+          if (errorData.message) {
+            errorMessage = errorData.message
+          }
+          console.error('❌ Error response body:', errorData)
+        } catch (parseError) {
+          console.error('❌ Could not parse error response')
+        }
+        
+        throw new Error(errorMessage)
+      }
+
+      const data: BaseResponseDTO<PropertyDetailUpdateResponse> = await response.json()
+      console.log('📊 Property detail update data:', data)
+
+      if (!data.data) {
+        throw new Error('Property not found')
+      }
+
+      return data.data
+
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to fetch property for update'
+      setError(message)
+      console.error('❌ Error fetching property for update:', err)
+      throw err
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  /**
+   * PUT /api/property/update - Update property with room types
+   */
+  const updatePropertyWithRoomTypes = async (propertyData: UpdatePropertyRequest) => {
     try {
       setLoading(true)
       clearError()
@@ -332,9 +387,22 @@ export const usePropertyStore = defineStore('property', () => {
         body: JSON.stringify(propertyData)
       })
 
+      console.log('📡 Response status:', response.status)
+
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}))
-        throw new Error(errorData.message || `HTTP error! status: ${response.status}`)
+        let errorMessage = `HTTP error! status: ${response.status}`
+        
+        try {
+          const errorData = await response.json()
+          if (errorData.message) {
+            errorMessage = errorData.message
+          }
+          console.error('❌ Error response body:', errorData)
+        } catch (parseError) {
+          console.error('❌ Could not parse error response')
+        }
+        
+        throw new Error(errorMessage)
       }
 
       const data: BaseResponseDTO<PropertyResponse> = await response.json()
@@ -465,8 +533,9 @@ export const usePropertyStore = defineStore('property', () => {
     fetchPropertyById,
     fetchPropertyForUpdate,
     createProperty,
-    updateProperty,
     deleteProperty,
+    fetchPropertyDetailForUpdate,
+    updatePropertyWithRoomTypes,
 
     // Utils
     getTypeDisplayName,
