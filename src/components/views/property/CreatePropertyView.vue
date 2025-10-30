@@ -2,7 +2,7 @@
   <div class="min-h-screen bg-gray-50">
     <!-- Main Content -->
     <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <!-- ✅ Use PropertyForm Component -->
+      <!-- ✅ Fix: Use submit-create event -->
       <PropertyForm
         v-model="form"
         :is-update-mode="false"
@@ -11,7 +11,7 @@
         cancel-text="Back to List"
         :loading="propertyStore.loading"
         :error="error"
-        @submit="handleSubmit"
+        @submit-create="handleSubmit"
         @cancel="goBack"
       />
     </main>
@@ -48,7 +48,7 @@ const form = ref<CreatePropertyRequest>({
   roomTypes: []
 })
 
-// Methods
+// ✅ Fix: Proper type for handleSubmit
 const handleSubmit = async (data: CreatePropertyRequest) => {
   try {
     error.value = ''

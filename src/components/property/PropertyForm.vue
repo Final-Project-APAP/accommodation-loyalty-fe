@@ -381,25 +381,13 @@ onMounted(async () => {
           {{ cancelText }}
         </button>
 
-        <div class="flex space-x-4">
-          <button
-            v-if="isCreateMode"
-            type="button"
-            @click="addRoomType"
-            :disabled="!createForm.type"
-            class="px-6 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors disabled:opacity-50"
-          >
-            Add Room Type
-          </button>
-
-          <button
-            type="submit"
-            :disabled="loading || !isFormValid"
-            class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
-          >
-            {{ loading ? 'Saving...' : submitText }}
-          </button>
-        </div>
+        <button
+          type="submit"
+          :disabled="loading || !isFormValid"
+          class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50"
+        >
+          {{ loading ? 'Saving...' : submitText }}
+        </button>
       </div>
     </form>
   </div>
