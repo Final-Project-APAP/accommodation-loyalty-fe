@@ -109,7 +109,7 @@ export const usePropertyStore = defineStore('property', () => {
   /**
    * GET /api/property/{id} - Get property by ID
    */
-  const fetchPropertyById = async (id: string, checkIn?: string, checkOut?: string) => {
+  const fetchPropertyById = async (id: string, checkInDate?: string, checkOutDate?: string) => {
     try {
       setLoading(true)
       clearError()
@@ -117,30 +117,82 @@ export const usePropertyStore = defineStore('property', () => {
       let url = `${API_BASE_URL}/api/property/${id}`
       const params = new URLSearchParams()
 
-      if (checkIn) params.append('checkInDate', checkIn)
-      if (checkOut) params.append('checkOutDate', checkOut)
+      // ✅ Backend expects LocalDate format: YYYY-MM-DD
+      // Frontend date input already provides YYYY-MM-DD format, so no conversion needed
+      if (checkInDate && checkInDate.trim()) {
+        console.log('🗓️ Adding checkInDate:', checkInDate)
+        params.append('checkInDate', checkInDate.trim())
+      }
+      if (checkOutDate && checkOutDate.trim()) {
+        console.log('🗓️ Adding checkOutDate:', checkOutDate)
+        params.append('checkOutDate', checkOutDate.trim())
+      }
 
       if (params.toString()) {
         url += `?${params.toString()}`
       }
 
       console.log('🚀 Fetching property detail from:', url)
+      console.log('📅 Query params:', params.toString())
 
       const response = await fetch(url, {
         method: 'GET',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
         }
       })
 
       console.log('📡 Response status:', response.status)
+      console.log('📡 Response headers:', Object.fromEntries(response.headers.entries()))
 
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`)
+        // ✅ Better error handling for 400 errors
+        let errorMessage = `HTTP error! status: ${response.status}`
+        
+        try {
+          const errorData = await response.json()
+          if (errorData.message) {
+            errorMessage = errorData.message
+          }
+          console.error('❌ Error response body:', errorData)
+        } catch (parseError) {
+          console.error('❌ Could not parse error response')
+        }
+        
+        throw new Error(errorMessage)
       }
 
       const data: BaseResponseDTO<PropertyDetailResponse> = await response.json()
       console.log('📊 Property detail data:', data)
+      
+      // ✅ Debug room types and rooms data
+      if (data.data?.roomTypes) {
+        console.log('🏨 Room Types found:', data.data.roomTypes.length)
+        data.data.roomTypes.forEach((roomType, index) => {
+          console.log(`🏨 Room Type ${index + 1}:`, {
+            id: roomType.roomTypeId,
+            name: roomType.name,
+            description: roomType.description,
+            price: roomType.price,
+            roomsCount: roomType.rooms?.length || 0,
+            rooms: roomType.rooms
+          })
+          
+          if (roomType.rooms) {
+            roomType.rooms.forEach((room, roomIndex) => {
+              console.log(`🛏️ Room ${roomIndex + 1}:`, {
+                roomId: room.roomId,
+                name: room.name,
+                status: room.status,
+                statusText: room.status === 1 ? 'Available' : 'Not Available'
+              })
+            })
+          }
+        })
+      } else {
+        console.log('❌ No room types found in response')
+      }
 
       if (!data.data) {
         throw new Error('Property not found')

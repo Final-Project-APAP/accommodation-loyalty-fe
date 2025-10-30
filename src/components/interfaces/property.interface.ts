@@ -6,7 +6,6 @@ export interface CreatePropertyRequest {
   category: string;
   star: number;
   phoneNumber: string;
-  // room types will be handled separately
 }
 
 export interface UpdatePropertyRequest {
@@ -30,19 +29,34 @@ export interface PropertyResponse {
 
 export interface PropertyDetailResponse {
   propertyId: string;
-  name: string;
-  description: string;
+  propertyName: string; // ✅ Backend uses propertyName, not name
   address: string;
-  category: string;
-  star: number;
-  phoneNumber: string;
-  income: number;
-  type: number;
-  activeStatus: number;
+  description: string;
   totalRoom: number;
-  createdDate: string;
+  type: number;
+  ownerName: string;
+  ownerId: string;
+  createdAt: string; // ✅ Backend uses createdAt, not createdDate
   updatedAt: string;
-  roomTypes: RoomTypeForProperty[];
+  income: number;
+  roomTypes: RoomTypeWithRoomsForProperty[]; // ✅ Backend uses RoomTypeWithRoomsResponseDTO
+  province: number;
+}
+
+// ✅ Interface untuk room types sesuai RoomTypeWithRoomsResponseDTO.java
+export interface RoomTypeWithRoomsForProperty {
+  roomTypeId: string;
+  name: string; // ✅ Backend uses 'name', not 'roomTypeName'
+  description: string;
+  price: number;
+  rooms: RoomForProperty[]; // ✅ Backend has rooms array
+}
+
+// ✅ Interface untuk rooms sesuai RoomResponseDTO.java
+export interface RoomForProperty {
+  roomId: string;
+  name: string; // ✅ Backend uses 'name', not 'roomName'
+  status: number; // ✅ Backend uses 'status', not 'availabilityStatus'
 }
 
 export interface PropertyDetailUpdateResponse {
@@ -54,18 +68,6 @@ export interface PropertyDetailUpdateResponse {
   star: number;
   phoneNumber: string;
   income: number;
-  createdDate: string;
-  updatedAt: string;
-}
-
-// Interface lokal untuk room types
-interface RoomTypeForProperty {
-  roomTypeId: string;
-  roomTypeName: string;
-  description: string;
-  price: number;
-  capacity: number;
-  availableRooms?: number;
   createdDate: string;
   updatedAt: string;
 }
