@@ -1,5 +1,4 @@
-import { PropertyDetailForRoomType } from './property.interface';
-import { RoomResponse } from './room.interface';
+// Request DTOs
 export interface CreateRoomTypeRequest {
   roomTypeName: string;
   description: string;
@@ -21,6 +20,23 @@ export interface AddRoomTypesToPropertyRequest {
   roomTypeIds: string[];
 }
 
+// ✅ FIX: Buat interface lokal untuk Property (jangan import)
+interface PropertyForRoomType {
+  propertyId: string;
+  name: string;
+  category: string;
+  star: number;
+}
+
+// ✅ FIX: Buat interface lokal untuk Room
+interface RoomForRoomType {
+  roomId: string;
+  roomName: string;
+  availabilityStatus: number;
+  createdDate: string;
+  updatedAt: string;
+}
+
 // Response DTOs
 export interface RoomTypeResponse {
   roomTypeId: string;
@@ -30,7 +46,7 @@ export interface RoomTypeResponse {
   capacity: number;
   createdDate: string; // LocalDateTime format
   updatedAt: string; // LocalDateTime format
-  property: PropertyDetailForRoomType;
+  property: PropertyForRoomType; // ✅ FIX: Gunakan interface lokal
 }
 
 export interface RoomTypeDetailResponse {
@@ -41,8 +57,8 @@ export interface RoomTypeDetailResponse {
   capacity: number;
   createdDate: string; // LocalDateTime format
   updatedAt: string; // LocalDateTime format
-  property: PropertyDetailForRoomType;
-  rooms: RoomResponse[];
+  property: PropertyForRoomType; // ✅ FIX: Gunakan interface lokal
+  rooms: RoomForRoomType[]; // ✅ FIX: Gunakan interface lokal
 }
 
 export interface RoomTypeWithRoomsResponse {
@@ -53,5 +69,5 @@ export interface RoomTypeWithRoomsResponse {
   capacity: number;
   createdDate: string; // LocalDateTime format
   updatedAt: string; // LocalDateTime format
-  rooms: RoomResponse[];
+  rooms: RoomForRoomType[]; // ✅ FIX: Gunakan interface lokal
 }

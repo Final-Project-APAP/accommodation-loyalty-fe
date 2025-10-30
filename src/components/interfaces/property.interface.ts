@@ -1,5 +1,3 @@
-import { RoomTypeResponse } from './roomtype.interface';
-
 // Request DTOs
 export interface CreatePropertyRequest {
   name: string;
@@ -34,6 +32,16 @@ export interface PropertyResponse {
   updatedAt: string; // LocalDateTime format
 }
 
+interface RoomTypeForProperty {
+  roomTypeId: string;
+  roomTypeName: string;
+  description: string;
+  price: number;
+  capacity: number;
+  createdDate: string;
+  updatedAt: string;
+}
+
 export interface PropertyDetailResponse {
   propertyId: string;
   name: string;
@@ -45,7 +53,7 @@ export interface PropertyDetailResponse {
   income: number;
   createdDate: string; // LocalDateTime format
   updatedAt: string; // LocalDateTime format
-  roomTypes: RoomTypeResponse[];
+  roomTypes: RoomTypeForProperty[]; // ✅ FIX: Gunakan interface lokal
 }
 
 export interface PropertyDetailUpdateResponse {

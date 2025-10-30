@@ -1,4 +1,5 @@
 import { createRouter, createWebHistory } from 'vue-router'
+import type { RouteRecordRaw } from 'vue-router'
 
 // Property Views
 import PropertyView from '@/components/views/property/PropertyView.vue'
@@ -6,6 +7,7 @@ import CreatePropertyView from '@/components/views/property/CreatePropertyView.v
 import DetailPropertyView from '@/components/views/property/DetailPropertyView.vue'
 import UpdatePropertyView from '@/components/views/property/UpdatePropertyView.vue'
 import AddRoomTypeView from '@/components/views/property/AddRoomTypeView.vue'
+import HomeView from '@/components/views/HomeView.vue'
 
 // Accommodation Booking Views
 import AccommodationBookingView from '@/components/views/accommodationbooking/AccommodationBookingView.vue'
@@ -13,58 +15,58 @@ import CreateAccommodationBookingView from '@/components/views/accommodationbook
 import DetailAccommodationBookingView from '@/components/views/accommodationbooking/DetailAccommodationBookingView.vue'
 import UpdateAccommodationBookingView from '@/components/views/accommodationbooking/UpdateAccommodationBookingView.vue'
 
-const routes = [
+const routes: RouteRecordRaw[] = [
   // Home/Main Route
   {
     path: '/',
     name: 'Home',
-    redirect: '/properties'
+    component: HomeView
   },
 
   // ==================== PROPERTY ROUTES ====================
-  // GET /api/properties - Read all properties
+  // GET /api/property - Read all properties
   {
-    path: '/properties',
+    path: '/property',
     name: 'PropertyList',
     component: PropertyView
   },
 
-  // GET /api/properties/create - Show create form
+  // GET /api/property/create - Show create form (tidak ada endpoint ini di backend)
   {
-    path: '/properties/create',
+    path: '/property/create',
     name: 'CreateProperty',
     component: CreatePropertyView
   },
 
-  // POST /api/properties - Create property (handled in CreatePropertyView)
+  // POST /api/property/create - Create property (handled in CreatePropertyView)
 
-  // GET /api/properties/{propertyId} - Read property detail
+  // GET /api/property/{id} - Read property detail
   {
-    path: '/properties/:propertyId',
+    path: '/property/:id',
     name: 'PropertyDetail',
     component: DetailPropertyView,
     props: true
   },
 
-  // GET /api/properties/{propertyId}/update - Show update form
+  // GET /api/property/update/{id} - Show update form
   {
-    path: '/properties/:propertyId/update',
+    path: '/property/update/:id',
     name: 'UpdateProperty',
     component: UpdatePropertyView,
     props: true
   },
 
-  // PUT /api/properties/{propertyId} - Update property (handled in UpdatePropertyView)
+  // PUT /api/property/update - Update property (handled in UpdatePropertyView)
 
-  // GET /api/properties/{propertyId}/add-room-types - Show add room type form
+  // GET /api/property/updateroom/{propertyId} - Show add room type form
   {
-    path: '/properties/:propertyId/add-room-types',
+    path: '/property/updateroom/:propertyId',
     name: 'AddRoomType',
     component: AddRoomTypeView,
     props: true
   },
 
-  // POST /api/properties/{propertyId}/room-types - Add room types (handled in AddRoomTypeView)
+  // POST /api/property/updateroom - Add room types (handled in AddRoomTypeView)
 
   // ==================== ACCOMMODATION BOOKING ROUTES ====================
   // GET /api/bookings - Read all bookings
@@ -81,57 +83,52 @@ const routes = [
     component: CreateAccommodationBookingView
   },
 
-  // POST /api/bookings - Create booking (handled in CreateAccommodationBookingView)
+  // POST /api/bookings/create - Create booking (handled in CreateAccommodationBookingView)
 
-  // GET /api/bookings/{bookingId} - Read booking detail
+  // GET /api/bookings/create/{id} - Show create booking form with room detail
   {
-    path: '/bookings/:bookingId',
+    path: '/bookings/create/:id',
+    name: 'CreateBookingWithRoom',
+    component: CreateAccommodationBookingView,
+    props: true
+  },
+
+  // GET /api/bookings/{id} - Read booking detail
+  {
+    path: '/bookings/:id',
     name: 'BookingDetail',
     component: DetailAccommodationBookingView,
     props: true
   },
 
-  // GET /api/bookings/{bookingId}/update - Show update booking form
+  // GET /api/bookings/update/{id} - Show update booking form
   {
-    path: '/bookings/:bookingId/update',
+    path: '/bookings/update/:id',
     name: 'UpdateBooking',
     component: UpdateAccommodationBookingView,
     props: true
   },
 
-  // PUT /api/bookings/{bookingId} - Update booking (handled in UpdateAccommodationBookingView)
+  // PUT /api/bookings/update - Update booking (handled in UpdateAccommodationBookingView)
 
-  // ==================== NESTED ROUTES FOR PROPERTY BOOKINGS ====================
-  // GET /api/properties/{propertyId}/bookings - Bookings for specific property
-  {
-    path: '/properties/:propertyId/bookings',
-    name: 'PropertyBookings',
-    component: AccommodationBookingView,
-    props: (route: any) => ({ propertyId: route.params.propertyId })
-  },
+  // ==================== ADDITIONAL BOOKING ENDPOINTS ====================
+  // GET /api/bookings/roomtypes/{propertyId} - Get room types by property (API call only)
+  // GET /api/bookings/rooms/{roomTypeId} - Get available rooms (API call only)
 
-  // GET /api/properties/{propertyId}/bookings/create - Create booking for specific property
-  {
-    path: '/properties/:propertyId/bookings/create',
-    name: 'CreatePropertyBooking',
-    component: CreateAccommodationBookingView,
-    props: (route: any) => ({ propertyId: route.params.propertyId })
-  },
-
-  // ==================== STATUS ACTIONS (handled via API calls) ====================
+  // ==================== STATUS ACTIONS (API calls only) ====================
   // POST /api/bookings/status/pay - Pay booking
   // POST /api/bookings/status/cancel - Cancel booking  
   // POST /api/bookings/status/refund - Refund booking
-  // These are API calls, no separate routes needed
+  // POST /api/bookings/admin/process-status - Manual trigger for status processing
 
-  // ==================== ROOM & ROOM TYPE ROUTES (if needed later) ====================
-  // These can be added when you create views for rooms and room types
-  
+  // ==================== MAINTENANCE ROUTES ====================
+  // POST /api/property/maintenance/add - Add room maintenance (API call only)
+
   // ==================== 404 ROUTE ====================
   {
     path: '/:pathMatch(.*)*',
     name: 'NotFound',
-    redirect: '/properties'
+    redirect: '/property'
   }
 ]
 
@@ -140,10 +137,9 @@ const router = createRouter({
   routes
 })
 
-// Navigation Guards (optional)
+// Navigation Guards
 router.beforeEach((to, from, next) => {
   // Add authentication checks here if needed
-  // For now, allow all routes
   next()
 })
 
