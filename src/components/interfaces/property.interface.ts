@@ -1,11 +1,13 @@
 // Request DTOs
 export interface CreatePropertyRequest {
-  name: string;
-  description: string;
+  propertyName: string; // ✅ Backend uses propertyName
+  type: number; // 1: Hotel, 2: Villa, 3: Apartment
   address: string;
-  category: string;
-  star: number;
-  phoneNumber: string;
+  province: number;
+  description: string;
+  ownerName: string;
+  ownerId: string; // UUID as string
+  roomTypes: CreateRoomTypeInPropertyRequest[]; // ✅ Array of room types
 }
 
 export interface UpdatePropertyRequest {
@@ -78,3 +80,46 @@ export interface PropertyDetailForRoomType {
   category: string;
   star: number;
 }
+
+// ✅ Interface untuk room type dalam create property sesuai CreateRoomTypeRequestDTO.java
+export interface CreateRoomTypeInPropertyRequest {
+  name: string; // ✅ Backend uses 'name'
+  price: number;
+  description: string;
+  capacity: number;
+  facility: string;
+  floor: number;
+  unit: number;
+}
+
+// ✅ Room type name options with proper typing
+export const ROOM_TYPE_OPTIONS = {
+  1: [ // Hotel
+    'Single Room',
+    'Double Room', 
+    'Deluxe Room',
+    'Superior Room',
+    'Suite',
+    'Family Room'
+  ] as const,
+  2: [ // Villa
+    'Luxury',
+    'Beachfront',
+    'Mountside',
+    'Eco-friendly',
+    'Romantic'
+  ] as const,
+  3: [ // Apartment
+    'Studio',
+    '1BR',
+    '2BR', 
+    '3BR',
+    'Penthouse'
+  ] as const
+} as const
+
+// ✅ Add type for room type names
+export type RoomTypeName = 
+  | typeof ROOM_TYPE_OPTIONS[1][number]
+  | typeof ROOM_TYPE_OPTIONS[2][number] 
+  | typeof ROOM_TYPE_OPTIONS[3][number]

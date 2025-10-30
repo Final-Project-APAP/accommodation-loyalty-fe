@@ -272,9 +272,22 @@ export const usePropertyStore = defineStore('property', () => {
         body: JSON.stringify(propertyData)
       })
 
+      console.log('📡 Response status:', response.status)
+
       if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}))
-        throw new Error(errorData.message || `HTTP error! status: ${response.status}`)
+        let errorMessage = `HTTP error! status: ${response.status}`
+        
+        try {
+          const errorData = await response.json()
+          if (errorData.message) {
+            errorMessage = errorData.message
+          }
+          console.error('❌ Error response body:', errorData)
+        } catch (parseError) {
+          console.error('❌ Could not parse error response')
+        }
+        
+        throw new Error(errorMessage)
       }
 
       const data: BaseResponseDTO<PropertyResponse> = await response.json()

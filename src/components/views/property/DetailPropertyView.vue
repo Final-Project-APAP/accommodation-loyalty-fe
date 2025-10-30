@@ -73,7 +73,7 @@
                 <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
                   Add Room
                 </button>
-              </RouterLink>
+                </RouterLink>
               
               <RouterLink :to="`/property/update/${property.propertyId}`">
                 <button class="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors">
@@ -349,6 +349,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRouter, useRoute, RouterLink } from 'vue-router'
 import { usePropertyStore } from '@/components/stores/property/property.store'
+import { useProvinceStore } from '@/components/stores/province/province.store'
 import type { PropertyDetailResponse, RoomForProperty } from '@/components/interfaces/property.interface'
 
 // Props
@@ -362,6 +363,7 @@ const route = useRoute()
 
 // Stores
 const propertyStore = usePropertyStore()
+const provinceStore = useProvinceStore()
 
 // Reactive data
 const showDeleteModal = ref(false)
@@ -524,17 +526,8 @@ const maintainRoom = async (roomId: string) => {
 }
 
 // Utility functions
-const getProvinceName = (province: number): string => {
-  // Map province codes to names
-  const provinces = {
-    1: 'DKI Jakarta',
-    2: 'Jawa Barat',
-    3: 'Jawa Tengah',
-    4: 'Jawa Timur',
-    5: 'Bali'
-    // Add more provinces as needed
-  }
-  return provinces[province as keyof typeof provinces] || `Province ${province}`
+const getProvinceName = (provinceInt: number): string => {
+  return provinceStore.getProvinceNameByInteger(provinceInt)
 }
 
 const getAvailableRooms = (rooms: RoomForProperty[]): number => {
@@ -590,8 +583,16 @@ const validateDates = () => {
   }
 }
 
-// Load property detail on mount
-onMounted(() => {
+// Load provinces and property detail on mount
+onMounted(async () => {
+  // Load provinces first
+  try {
+    await provinceStore.fetchProvinces()
+  } catch (err) {
+    console.warn('⚠️ Failed to load provinces from API, using fallback data')
+  }
+  
+  // Then load property detail
   fetchPropertyDetail()
 })
 </script>
