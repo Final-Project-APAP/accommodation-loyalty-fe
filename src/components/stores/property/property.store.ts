@@ -1,0 +1,412 @@
+import { defineStore } from 'pinia'
+import { ref, computed } from 'vue'
+import type { 
+  PropertyResponse, 
+  PropertyDetailResponse,
+  PropertyDetailUpdateResponse,
+  CreatePropertyRequest,
+  UpdatePropertyRequest
+} from '@/components/interfaces/property.interface'
+import type { BaseResponseDTO } from '@/components/interfaces/common.response.interface'
+
+const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+
+export const usePropertyStore = defineStore('property', () => {
+  // State
+  const properties = ref<PropertyResponse[]>([])
+  const currentProperty = ref<PropertyDetailResponse | null>(null)
+  const loading = ref(false)
+  const error = ref<string | null>(null)
+
+  // Computed
+  const totalProperties = computed(() => properties.value.length)
+  const activeProperties = computed(() => 
+    properties.value.filter(p => p.activeStatus === 1)
+  )
+  const propertiesByType = computed(() => (type: number) => 
+    properties.value.filter(p => p.type === type)
+  )
+
+  // Actions
+  const clearError = () => {
+    error.value = null
+  }
+
+  const setLoading = (state: boolean) => {
+    loading.value = state
+  }
+
+  const setError = (message: string) => {
+    error.value = message
+  }
+
+  // ==================== API CALLS ====================
+
+  /**
+   * GET /api/property - Get all properties
+   */
+  const fetchAllProperties = async (filters?: {
+    type?: number
+    activeStatus?: number
+    search?: string
+  }) => {
+    try {
+      setLoading(true)
+      clearError()
+
+      let url = `${API_BASE_URL}/api/property`
+      const params = new URLSearchParams()
+
+      if (filters?.type !== undefined) {
+        params.append('type', filters.type.toString())
+      }
+      if (filters?.activeStatus !== undefined) {
+        params.append('activeStatus', filters.activeStatus.toString())
+      }
+      if (filters?.search) {
+        params.append('search', filters.search)
+      }
+
+      if (params.toString()) {
+        url += `?${params.toString()}`
+      }
+
+      console.log('🚀 Fetching properties from:', url)
+
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      })
+
+      console.log('📡 Response status:', response.status)
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+
+      const data: BaseResponseDTO<PropertyResponse[]> = await response.json()
+      console.log('📊 Properties data:', data)
+
+      if (!data.data) {
+        throw new Error('No data received')
+      }
+
+      properties.value = data.data
+      return data.data
+
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to fetch properties'
+      setError(message)
+      console.error('❌ Error fetching properties:', err)
+      throw err
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  /**
+   * GET /api/property/{id} - Get property by ID
+   */
+  const fetchPropertyById = async (id: string, checkIn?: string, checkOut?: string) => {
+    try {
+      setLoading(true)
+      clearError()
+
+      let url = `${API_BASE_URL}/api/property/${id}`
+      const params = new URLSearchParams()
+
+      if (checkIn) params.append('checkInDate', checkIn)
+      if (checkOut) params.append('checkOutDate', checkOut)
+
+      if (params.toString()) {
+        url += `?${params.toString()}`
+      }
+
+      console.log('🚀 Fetching property detail from:', url)
+
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      })
+
+      console.log('📡 Response status:', response.status)
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+
+      const data: BaseResponseDTO<PropertyDetailResponse> = await response.json()
+      console.log('📊 Property detail data:', data)
+
+      if (!data.data) {
+        throw new Error('Property not found')
+      }
+
+      currentProperty.value = data.data
+      return data.data
+
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to fetch property details'
+      setError(message)
+      console.error('❌ Error fetching property detail:', err)
+      throw err
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  /**
+   * GET /api/property/update/{id} - Get property for update
+   */
+  const fetchPropertyForUpdate = async (id: string) => {
+    try {
+      setLoading(true)
+      clearError()
+
+      const url = `${API_BASE_URL}/api/property/update/${id}`
+      console.log('🚀 Fetching property for update from:', url)
+
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      })
+
+      if (!response.ok) {
+        throw new Error(`HTTP error! status: ${response.status}`)
+      }
+
+      const data: BaseResponseDTO<PropertyDetailUpdateResponse> = await response.json()
+      console.log('📊 Property update data:', data)
+
+      if (!data.data) {
+        throw new Error('Property not found')
+      }
+
+      return data.data
+
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to fetch property for update'
+      setError(message)
+      console.error('❌ Error fetching property for update:', err)
+      throw err
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  /**
+   * POST /api/property/create - Create new property
+   */
+  const createProperty = async (propertyData: CreatePropertyRequest) => {
+    try {
+      setLoading(true)
+      clearError()
+
+      const url = `${API_BASE_URL}/api/property/create`
+      console.log('🚀 Creating property at:', url)
+      console.log('📤 Request data:', propertyData)
+
+      const response = await fetch(url, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(propertyData)
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.message || `HTTP error! status: ${response.status}`)
+      }
+
+      const data: BaseResponseDTO<PropertyResponse> = await response.json()
+      console.log('📊 Created property:', data)
+
+      if (!data.data) {
+        throw new Error('Failed to create property')
+      }
+
+      // Refresh properties list
+      await fetchAllProperties()
+      
+      return data.data
+
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to create property'
+      setError(message)
+      console.error('❌ Error creating property:', err)
+      throw err
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  /**
+   * PUT /api/property/update - Update property
+   */
+  const updateProperty = async (propertyData: UpdatePropertyRequest) => {
+    try {
+      setLoading(true)
+      clearError()
+
+      const url = `${API_BASE_URL}/api/property/update`
+      console.log('🚀 Updating property at:', url)
+      console.log('📤 Request data:', propertyData)
+
+      const response = await fetch(url, {
+        method: 'PUT',
+        headers: {
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(propertyData)
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.message || `HTTP error! status: ${response.status}`)
+      }
+
+      const data: BaseResponseDTO<PropertyResponse> = await response.json()
+      console.log('📊 Updated property:', data)
+
+      if (!data.data) {
+        throw new Error('Failed to update property')
+      }
+
+      // Refresh properties list and current property
+      await fetchAllProperties()
+      if (currentProperty.value?.propertyId === propertyData.propertyId) {
+        await fetchPropertyById(propertyData.propertyId)
+      }
+      
+      return data.data
+
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to update property'
+      setError(message)
+      console.error('❌ Error updating property:', err)
+      throw err
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  /**
+   * DELETE /api/property/delete/{id} - Delete property
+   */
+  const deleteProperty = async (id: string) => {
+    try {
+      setLoading(true)
+      clearError()
+
+      const url = `${API_BASE_URL}/api/property/delete/${id}`
+      console.log('🚀 Deleting property at:', url)
+
+      const response = await fetch(url, {
+        method: 'DELETE',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      })
+
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}))
+        throw new Error(errorData.message || `HTTP error! status: ${response.status}`)
+      }
+
+      const data: BaseResponseDTO<PropertyResponse> = await response.json()
+      console.log('📊 Deleted property:', data)
+
+      // Remove from local state
+      properties.value = properties.value.filter(p => p.propertyId !== id)
+      if (currentProperty.value?.propertyId === id) {
+        currentProperty.value = null
+      }
+      
+      return data.data
+
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to delete property'
+      setError(message)
+      console.error('❌ Error deleting property:', err)
+      throw err
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Utility functions
+  const getTypeDisplayName = (type: number): string => {
+    switch (type) {
+      case 1: return 'Hotel'
+      case 2: return 'Villa'
+      case 3: return 'Apartment'
+      default: return 'Other'
+    }
+  }
+
+  const getStatusDisplayName = (activeStatus: number): string => {
+    switch (activeStatus) {
+      case 0: return 'Inactive'
+      case 1: return 'Active'
+      default: return 'Unknown'
+    }
+  }
+
+  const formatCurrency = (amount: number): string => {
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      minimumFractionDigits: 0
+    }).format(amount)
+  }
+
+  const formatDate = (dateString: string): string => {
+    try {
+      const date = new Date(dateString)
+      return new Intl.DateTimeFormat('id-ID', {
+        year: 'numeric',
+        month: 'long',
+        day: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      }).format(date)
+    } catch {
+      return dateString
+    }
+  }
+
+  return {
+    // State
+    properties,
+    currentProperty,
+    loading,
+    error,
+
+    // Computed
+    totalProperties,
+    activeProperties,
+    propertiesByType,
+
+    // Actions
+    clearError,
+    fetchAllProperties,
+    fetchPropertyById,
+    fetchPropertyForUpdate,
+    createProperty,
+    updateProperty,
+    deleteProperty,
+
+    // Utils
+    getTypeDisplayName,
+    getStatusDisplayName,
+    formatCurrency,
+    formatDate
+  }
+})

@@ -6,6 +6,7 @@ export interface CreatePropertyRequest {
   category: string;
   star: number;
   phoneNumber: string;
+  // room types will be handled separately
 }
 
 export interface UpdatePropertyRequest {
@@ -18,28 +19,13 @@ export interface UpdatePropertyRequest {
   phoneNumber: string;
 }
 
-// Response DTOs
+// ✅ Response DTOs sesuai backend
 export interface PropertyResponse {
   propertyId: string;
   name: string;
-  description: string;
-  address: string;
-  category: string;
-  star: number;
-  phoneNumber: string;
-  income: number;
-  createdDate: string; // LocalDateTime format
-  updatedAt: string; // LocalDateTime format
-}
-
-interface RoomTypeForProperty {
-  roomTypeId: string;
-  roomTypeName: string;
-  description: string;
-  price: number;
-  capacity: number;
-  createdDate: string;
-  updatedAt: string;
+  type: number; // 1: Hotel, 2: Villa, 3: Apartment
+  activeStatus: number; // 0: Inactive, 1: Active
+  totalRoom: number;
 }
 
 export interface PropertyDetailResponse {
@@ -51,9 +37,12 @@ export interface PropertyDetailResponse {
   star: number;
   phoneNumber: string;
   income: number;
-  createdDate: string; // LocalDateTime format
-  updatedAt: string; // LocalDateTime format
-  roomTypes: RoomTypeForProperty[]; // ✅ FIX: Gunakan interface lokal
+  type: number;
+  activeStatus: number;
+  totalRoom: number;
+  createdDate: string;
+  updatedAt: string;
+  roomTypes: RoomTypeForProperty[];
 }
 
 export interface PropertyDetailUpdateResponse {
@@ -65,8 +54,20 @@ export interface PropertyDetailUpdateResponse {
   star: number;
   phoneNumber: string;
   income: number;
-  createdDate: string; // LocalDateTime format
-  updatedAt: string; // LocalDateTime format
+  createdDate: string;
+  updatedAt: string;
+}
+
+// Interface lokal untuk room types
+interface RoomTypeForProperty {
+  roomTypeId: string;
+  roomTypeName: string;
+  description: string;
+  price: number;
+  capacity: number;
+  availableRooms?: number;
+  createdDate: string;
+  updatedAt: string;
 }
 
 export interface PropertyDetailForRoomType {
