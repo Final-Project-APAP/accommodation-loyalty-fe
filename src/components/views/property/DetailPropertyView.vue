@@ -289,6 +289,21 @@
             Back
           </button>
         </div>
+
+        <!-- Add Room Types and Edit Property Buttons -->
+        <div class="flex gap-4 mt-6">
+          <RouterLink :to="`/property/${property.propertyId}/add-room-types`">
+            <button class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
+              + Add Room
+            </button>
+          </RouterLink>
+          
+          <RouterLink :to="`/property/update/${property.propertyId}`">
+            <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+              Update Property
+            </button>
+          </RouterLink>
+        </div>
       </div>
     </main>
   </div>

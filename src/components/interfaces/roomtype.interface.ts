@@ -1,10 +1,12 @@
 // Request DTOs
 export interface CreateRoomTypeRequest {
-  roomTypeName: string;
-  description: string;
+  name: string;
   price: number;
+  description: string;
   capacity: number;
-  propertyId: string;
+  facility: string;
+  floor: number;
+  unit: number;
 }
 
 export interface UpdateRoomTypeRequest {
@@ -17,7 +19,7 @@ export interface UpdateRoomTypeRequest {
 
 export interface AddRoomTypesToPropertyRequest {
   propertyId: string;
-  roomTypeIds: string[];
+  roomTypes: CreateRoomTypeRequest[];
 }
 
 // ✅ FIX: Buat interface lokal untuk Property (jangan import)
@@ -40,13 +42,15 @@ interface RoomForRoomType {
 // Response DTOs
 export interface RoomTypeResponse {
   roomTypeId: string;
-  roomTypeName: string;
-  description: string;
+  name: string;
   price: number;
+  description: string;
   capacity: number;
-  createdDate: string; // LocalDateTime format
-  updatedAt: string; // LocalDateTime format
-  property: PropertyForRoomType; // ✅ FIX: Gunakan interface lokal
+  facility: string;
+  floor: number;
+  unit: number;
+  createdDate: string;
+  updatedAt: string;
 }
 
 export interface RoomTypeDetailResponse {
@@ -70,4 +74,45 @@ export interface RoomTypeWithRoomsResponse {
   createdDate: string; // LocalDateTime format
   updatedAt: string; // LocalDateTime format
   rooms: RoomForRoomType[]; // ✅ FIX: Gunakan interface lokal
+}
+
+// ✅ Room type options berdasarkan property type
+export const ROOM_TYPE_OPTIONS = {
+  1: [ // Hotel
+    'Single Room',
+    'Double Room', 
+    'Deluxe Room',
+    'Superior Room',
+    'Suite',
+    'Family Room'
+  ] as const,
+  2: [ // Villa
+    'Luxury',
+    'Beachfront',
+    'Mountside',
+    'Eco-friendly',
+    'Romantic'
+  ] as const,
+  3: [ // Apartment
+    'Studio',
+    '1BR',
+    '2BR', 
+    '3BR',
+    'Penthouse'
+  ] as const
+} as const
+
+// ✅ Add interface sesuai backend PropertyDetailForRoomTypeDTO
+export interface PropertyDetailForRoomType {
+  propertyId: string;
+  propertyName: string;
+  type: number;
+  activeStatus: number;
+  address: string;
+  description: string;
+  ownerName: string;
+  ownerId: string;
+  province: number;
+  createdDate: string;
+  updatedAt: string;
 }

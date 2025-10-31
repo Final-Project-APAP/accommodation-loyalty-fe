@@ -6,7 +6,7 @@ import PropertyView from '@/components/views/property/PropertyView.vue'
 import CreatePropertyView from '@/components/views/property/CreatePropertyView.vue'
 import DetailPropertyView from '@/components/views/property/DetailPropertyView.vue'
 import UpdatePropertyView from '@/components/views/property/UpdatePropertyView.vue'
-import AddRoomTypeView from '@/components/views/property/AddRoomTypeView.vue'
+import AddRoomTypeView from '@/components/views/roomtype/AddRoomTypeView.vue'
 import HomeView from '@/components/views/HomeView.vue'
 
 // Accommodation Booking Views

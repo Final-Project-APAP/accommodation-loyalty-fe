@@ -4,17 +4,28 @@
   <div class="border-t pt-6">
     <div class="flex justify-between items-center mb-6">
       <h2 class="text-xl font-bold text-gray-900">Room Types</h2>
+      <!-- ✅ Clean button - remove force add -->
       <button
         type="button"
-        @click="$emit('add-room-type')"
+        @click="handleAddRoomType"
         :disabled="!propertyType || propertyType === 0"
         class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center"
+        :title="(!propertyType || propertyType === 0) ? 'Select property type first' : 'Add room type'"
       >
         <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
         </svg>
         Add Room Type
       </button>
+    </div>
+
+    <!-- ✅ Simplified Debug Info -->
+    <div class="bg-blue-50 p-3 rounded mb-4 text-xs space-y-1">
+      <div><strong>RoomTypesSection Debug:</strong></div>
+      <div>Property Type: <strong>{{ propertyType }}</strong></div>
+      <div>Button Disabled: <strong>{{ !propertyType || propertyType === 0 }}</strong></div>
+      <div>Local Room Types: <strong>{{ localRoomTypes.length }}</strong></div>
+      <div>ModelValue Length: <strong>{{ modelValue.length }}</strong></div>
     </div>
 
     <!-- ✅ Empty State -->
@@ -31,15 +42,8 @@
       </div>
     </div>
 
-    <!-- ✅ Room Types Content (when there are room types) -->
+    <!-- ✅ Room Types Content -->
     <div v-else>
-      <!-- Debug Info (remove in production) -->
-      <div class="bg-blue-50 p-3 rounded mb-4 text-xs">
-        <strong>Debug:</strong> Property Type: {{ propertyType }} | 
-        Options: {{ currentRoomTypeOptions.length }} | 
-        Room Types: {{ localRoomTypes.length }}
-      </div>
-
       <!-- Room Type Forms -->
       <div class="space-y-6">
         <div
@@ -51,7 +55,7 @@
           <button
             v-if="localRoomTypes.length > 1"
             type="button"
-            @click="removeRoomType(index)"
+            @click="handleRemoveRoomType(index)"
             class="absolute top-4 right-4 p-2 text-red-600 hover:text-red-800 hover:bg-red-100 rounded-full transition-colors"
             title="Remove Room Type"
           >
@@ -64,8 +68,16 @@
             Room Type {{ index + 1 }}
           </h3>
 
+          <!-- ✅ Room Debug Info -->
+          <div class="bg-red-50 p-2 rounded mb-4 text-xs">
+            <strong>Room {{ index + 1 }}:</strong> 
+            Name: "{{ roomType.name }}" | 
+            Price: {{ roomType.price }} | 
+            Capacity: {{ roomType.capacity }}
+          </div>
+
           <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <!-- ✅ Name - Dropdown with better reactivity -->
+            <!-- Name -->
             <VSelect
               :id="`name_${index}`"
               :model-value="roomType.name"
@@ -159,11 +171,10 @@
   </div>
 </template>
 
-<!-- Script tetap sama -->
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue'
 import type { CreateRoomTypeInPropertyRequest } from '@/components/interfaces/property.interface'
-import { ROOM_TYPE_OPTIONS } from '@/components/interfaces/property.interface'
+import { ROOM_TYPE_OPTIONS } from '@/components/interfaces/roomtype.interface'
 
 // Components
 import VInput from '@/components/common/VInput.vue'
@@ -178,11 +189,12 @@ interface Props {
 
 const props = defineProps<Props>()
 
-// Emits
+// ✅ Emits - REMOVE duplicate events
 const emit = defineEmits<{
   'update:modelValue': [value: CreateRoomTypeInPropertyRequest[]]
-  'add-room-type': []
-  'remove-room-type': [index: number]
+  // ❌ Remove these - causing double triggering
+  // 'add-room-type': []
+  // 'remove-room-type': [index: number]
 }>()
 
 // Reactive data
@@ -201,6 +213,57 @@ const getRoomTypeOptions = (propertyType: number): readonly string[] => {
 const currentRoomTypeOptions = computed(() => {
   return getRoomTypeOptions(props.propertyType)
 })
+
+// ✅ Handle add room type locally - NO EMIT TO PARENT
+const handleAddRoomType = () => {
+  console.log('🚀 handleAddRoomType called - RoomTypesSection')
+  console.log('🔍 Current state:', {
+    propertyType: props.propertyType,
+    typeOfPropertyType: typeof props.propertyType,
+    isDisabled: !props.propertyType || props.propertyType === 0,
+    currentLength: localRoomTypes.value.length
+  })
+  
+  if (!props.propertyType || props.propertyType === 0) {
+    console.warn('⚠️ Cannot add room type - property type not selected')
+    return
+  }
+  
+  const newRoomType: CreateRoomTypeInPropertyRequest = {
+    name: '',
+    price: 0,
+    description: '',
+    capacity: 1,
+    facility: '',
+    floor: 1,
+    unit: 1
+  }
+  
+  localRoomTypes.value.push(newRoomType)
+  console.log('✅ Room type added successfully, total:', localRoomTypes.value.length)
+  
+  emitUpdate()
+  
+  // ❌ REMOVE this - causing double add
+  // emit('add-room-type')
+}
+
+// ✅ Remove force function - no longer needed
+// const forceAddRoomType = () => { ... }
+
+// ✅ Handle remove room type locally - NO EMIT TO PARENT
+const handleRemoveRoomType = (index: number) => {
+  console.log('🗑️ Removing room type at index:', index)
+  
+  if (localRoomTypes.value.length > 1) {
+    localRoomTypes.value.splice(index, 1)
+    console.log('✅ Room type removed, total:', localRoomTypes.value.length)
+    emitUpdate()
+  }
+  
+  // ❌ REMOVE this - not needed
+  // emit('remove-room-type', index)
+}
 
 // Watch for external changes
 watch(() => props.modelValue, (newVal) => {
@@ -224,7 +287,7 @@ watch(() => props.propertyType, (newType, oldType) => {
     console.log('🔄 Room type names reset for new property type')
     emitUpdate()
   }
-}, { immediate: false }) // ✅ Don't run on initial mount
+}, { immediate: false })
 
 // ✅ Watch for changes in current options and validate existing selections
 watch(currentRoomTypeOptions, (newOptions, oldOptions) => {
@@ -268,10 +331,6 @@ const updateUnit = (index: number, value: string) => {
   const numValue = Number(value) || 1
   localRoomTypes.value[index].unit = numValue
   emitUpdate()
-}
-
-const removeRoomType = (index: number) => {
-  emit('remove-room-type', index)
 }
 
 // ✅ Update room type name handler

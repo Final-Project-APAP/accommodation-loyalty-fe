@@ -45,7 +45,7 @@ const form = ref<CreatePropertyRequest>({
   description: '',
   ownerName: '',
   ownerId: '',
-  roomTypes: []
+  roomTypes: [] // ✅ Start with empty array, will be populated when type is selected
 })
 
 // ✅ Fix: Proper type for handleSubmit
