@@ -1,5 +1,3 @@
-<!-- filepath: c:\Users\rsula\Documents\Kuliah\APAP\tugas-individu\accommodation-2306222771-fe\src\components\property\RoomTypesSection.vue -->
-
 <template>
   <div class="border-t pt-6">
     <div class="flex justify-between items-center mb-6">

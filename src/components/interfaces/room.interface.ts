@@ -1,12 +1,25 @@
 // Request DTOs
 export interface CreateRoomMaintenanceRequest {
   roomId: string;
-  maintenanceDate: string; // LocalDate format: "yyyy-MM-dd"
-  description: string;
-  cost: number;
+  maintenanceStart: string; // LocalDateTime format: ISO string
+  maintenanceEnd: string;   // LocalDateTime format: ISO string
 }
 
-// ✅ FIX: Buat interface lokal untuk RoomType
+// ✅ Response DTOs - sesuai backend RoomMaintenanceResponseDTO
+export interface RoomMaintenanceResponse {
+  roomId: string;
+  maintenanceStart: string; // LocalDateTime format: ISO string
+  maintenanceEnd: string;   // LocalDateTime format: ISO string
+}
+
+// ✅ Room Response - sesuai backend RoomResponseDTO
+export interface RoomResponse {
+  roomId: string;
+  name: string;
+  status: number; // 1 = Available, 0 = Not Available
+}
+
+// ✅ FIX: Interface lokal untuk RoomType
 interface RoomTypeForRoom {
   roomTypeId: string;
   roomTypeName: string;
@@ -17,22 +30,8 @@ interface RoomTypeForRoom {
   updatedAt: string;
 }
 
-// Response DTOs
-export interface RoomResponse {
-  roomId: string;
-  roomName: string;
-  availabilityStatus: number;
-  createdDate: string; // LocalDateTime format
-  updatedAt: string; // LocalDateTime format
-  roomType: RoomTypeForRoom; // ✅ FIX: Gunakan interface lokal
-}
-
-export interface RoomMaintenanceResponse {
-  maintenanceId: string;
-  roomId: string;
-  maintenanceDate: string; // LocalDate format
-  description: string;
-  cost: number;
-  createdDate: string; // LocalDateTime format
-  updatedAt: string; // LocalDateTime format
+// ✅ Extended Room Response untuk detail view
+export interface RoomDetailResponse extends RoomResponse {
+  roomType: RoomTypeForRoom;
+  maintenanceRecords?: RoomMaintenanceResponse[];
 }

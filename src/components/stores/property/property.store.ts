@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { toast } from 'vue-sonner' // ✅ Import vue-sonner
 import type { 
   PropertyResponse, 
   PropertyDetailResponse,
@@ -94,12 +95,24 @@ export const usePropertyStore = defineStore('property', () => {
       }
 
       properties.value = data.data
+
+      // ✅ Success toast dengan Vue Sonner
+      toast.success('Properties Loaded Successfully! 🏨', {
+        description: `Found ${data.data.length} properties${filters?.search ? ` matching "${filters.search}"` : ''}`
+      })
+
       return data.data
 
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to fetch properties'
       setError(message)
       console.error('❌ Error fetching properties:', err)
+
+      // ✅ Error toast
+      toast.error('Failed to Load Properties', {
+        description: message
+      })
+
       throw err
     } finally {
       setLoading(false)
@@ -117,8 +130,6 @@ export const usePropertyStore = defineStore('property', () => {
       let url = `${API_BASE_URL}/api/property/${id}`
       const params = new URLSearchParams()
 
-      // ✅ Backend expects LocalDate format: YYYY-MM-DD
-      // Frontend date input already provides YYYY-MM-DD format, so no conversion needed
       if (checkInDate && checkInDate.trim()) {
         console.log('🗓️ Adding checkInDate:', checkInDate)
         params.append('checkInDate', checkInDate.trim())
@@ -147,7 +158,6 @@ export const usePropertyStore = defineStore('property', () => {
       console.log('📡 Response headers:', Object.fromEntries(response.headers.entries()))
 
       if (!response.ok) {
-        // ✅ Better error handling for 400 errors
         let errorMessage = `HTTP error! status: ${response.status}`
         
         try {
@@ -166,7 +176,7 @@ export const usePropertyStore = defineStore('property', () => {
       const data: BaseResponseDTO<PropertyDetailResponse> = await response.json()
       console.log('📊 Property detail data:', data)
       
-      // ✅ Debug room types and rooms data
+      // Debug room types and rooms data
       if (data.data?.roomTypes) {
         console.log('🏨 Room Types found:', data.data.roomTypes.length)
         data.data.roomTypes.forEach((roomType, index) => {
@@ -199,12 +209,39 @@ export const usePropertyStore = defineStore('property', () => {
       }
 
       currentProperty.value = data.data
+
+      // ✅ Success toast - only show if date filter applied
+      if (checkInDate && checkOutDate) {
+        const availableRooms = data.data.roomTypes?.reduce((total, roomType) => {
+          return total + (roomType.rooms?.filter(room => room.status === 1).length || 0)
+        }, 0) || 0
+
+        const totalRooms = data.data.roomTypes?.reduce((total, roomType) => {
+          return total + (roomType.rooms?.length || 0)
+        }, 0) || 0
+
+        toast.info('Room Availability Updated 📅', {
+          description: `${availableRooms} of ${totalRooms} rooms available for ${checkInDate} - ${checkOutDate}`
+        })
+      } else {
+        // ✅ Success toast for property detail loaded
+        toast.success(`Property Details Loaded! 🏨`, {
+          description: `${data.data.propertyName} - ${data.data.totalRoom} rooms available`
+        })
+      }
+
       return data.data
 
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to fetch property details'
       setError(message)
       console.error('❌ Error fetching property detail:', err)
+
+      // ✅ Error toast
+      toast.error('Failed to Load Property Details', {
+        description: message
+      })
+
       throw err
     } finally {
       setLoading(false)
@@ -240,12 +277,23 @@ export const usePropertyStore = defineStore('property', () => {
         throw new Error('Property not found')
       }
 
+      // ✅ Info toast
+      toast.info('Property Data Loaded 📝', {
+        description: `Ready to edit ${data.data.propertyName}`
+      })
+
       return data.data
 
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to fetch property for update'
       setError(message)
       console.error('❌ Error fetching property for update:', err)
+
+      // ✅ Error toast
+      toast.error('Failed to Load Property for Edit', {
+        description: message
+      })
+
       throw err
     } finally {
       setLoading(false)
@@ -299,6 +347,17 @@ export const usePropertyStore = defineStore('property', () => {
 
       // Refresh properties list
       await fetchAllProperties()
+
+      // ✅ Success toast with action button
+      toast.success('Property Created Successfully! 🎉', {
+        description: `${data.data.name} has been created with ID: ${data.data.propertyId}`,
+        action: {
+          label: 'View Property',
+          onClick: () => {
+            window.open(`/property/${data.data?.propertyId}`, '_blank')
+          }
+        }
+      })
       
       return data.data
 
@@ -306,6 +365,12 @@ export const usePropertyStore = defineStore('property', () => {
       const message = err instanceof Error ? err.message : 'Failed to create property'
       setError(message)
       console.error('❌ Error creating property:', err)
+
+      // ✅ Error toast
+      toast.error('Failed to Create Property', {
+        description: message
+      })
+
       throw err
     } finally {
       setLoading(false)
@@ -355,12 +420,23 @@ export const usePropertyStore = defineStore('property', () => {
         throw new Error('Property not found')
       }
 
+      // ✅ Info toast
+      toast.info('Property Data Ready for Update 📝', {
+        description: `Loaded ${data.data.propertyName} with ${data.data.roomTypes?.length || 0} room types`
+      })
+
       return data.data
 
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to fetch property for update'
       setError(message)
       console.error('❌ Error fetching property for update:', err)
+
+      // ✅ Error toast
+      toast.error('Failed to Load Property for Update', {
+        description: message
+      })
+
       throw err
     } finally {
       setLoading(false)
@@ -417,6 +493,11 @@ export const usePropertyStore = defineStore('property', () => {
       if (currentProperty.value?.propertyId === propertyData.propertyId) {
         await fetchPropertyById(propertyData.propertyId)
       }
+
+      // ✅ Success toast
+      toast.success('Property Updated Successfully! ✨', {
+        description: `${data.data.name} has been updated with latest changes`
+      })
       
       return data.data
 
@@ -424,6 +505,12 @@ export const usePropertyStore = defineStore('property', () => {
       const message = err instanceof Error ? err.message : 'Failed to update property'
       setError(message)
       console.error('❌ Error updating property:', err)
+
+      // ✅ Error toast
+      toast.error('Failed to Update Property', {
+        description: message
+      })
+
       throw err
     } finally {
       setLoading(false)
@@ -437,6 +524,10 @@ export const usePropertyStore = defineStore('property', () => {
     try {
       setLoading(true)
       clearError()
+
+      // Get property name before deletion for toast
+      const propertyToDelete = properties.value.find(p => p.propertyId === id)
+      const propertyName = propertyToDelete?.name || 'Property'
 
       const url = `${API_BASE_URL}/api/property/delete/${id}`
       console.log('🚀 Deleting property at:', url)
@@ -461,6 +552,11 @@ export const usePropertyStore = defineStore('property', () => {
       if (currentProperty.value?.propertyId === id) {
         currentProperty.value = null
       }
+
+      // ✅ Success toast
+      toast.success('Property Deleted Successfully! 🗑️', {
+        description: `${propertyName} has been permanently removed from the system`
+      })
       
       return data.data
 
@@ -468,6 +564,12 @@ export const usePropertyStore = defineStore('property', () => {
       const message = err instanceof Error ? err.message : 'Failed to delete property'
       setError(message)
       console.error('❌ Error deleting property:', err)
+
+      // ✅ Error toast
+      toast.error('Failed to Delete Property', {
+        description: message
+      })
+
       throw err
     } finally {
       setLoading(false)

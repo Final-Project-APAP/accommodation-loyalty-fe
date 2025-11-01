@@ -186,6 +186,7 @@
           <div v-if="property.roomTypes && property.roomTypes.length > 0" class="space-y-6">
             <div v-for="roomType in property.roomTypes" :key="roomType.roomTypeId" 
                  class="border border-gray-200 rounded-lg overflow-hidden">
+              
               <!-- Room Type Header -->
               <div class="bg-blue-50 px-6 py-4">
                 <div class="flex justify-between items-center">
@@ -207,14 +208,6 @@
 
               <!-- Rooms List -->
               <div class="p-6">
-                <!-- Debug Info - Remove emojis from comments -->
-                <div class="mb-4 p-3 bg-gray-100 rounded text-xs">
-                  <strong>Debug Info:</strong><br>
-                  Total Rooms: {{ roomType.rooms?.length || 0 }}<br>
-                  Available: {{ getAvailableRooms(roomType.rooms) }}<br>
-                  Room Data: {{ JSON.stringify(roomType.rooms, null, 2) }}
-                </div>
-
                 <div v-if="roomType.rooms && roomType.rooms.length > 0" class="overflow-x-auto">
                   <table class="min-w-full">
                     <thead class="bg-gray-50">
@@ -245,11 +238,13 @@
                           >
                             Book
                           </button>
+                          <!-- ✅ Update maintenance button to use modal -->
                           <button 
-                            @click="maintainRoom(room.roomId)"
-                            class="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors"
+                            @click="openMaintenanceModal(room.roomId)"
+                            :disabled="roomStore.loading"
+                            class="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors disabled:opacity-50"
                           >
-                            Maintenance
+                            {{ roomStore.loading && selectedRoomId === room.roomId ? 'Loading...' : 'Maintenance' }}
                           </button>
                         </td>
                       </tr>
@@ -306,16 +301,31 @@
         </div>
       </div>
     </main>
+
+    <!-- ✅ Room Maintenance Modal -->
+    <RoomMaintenanceModal
+      :is-open="showMaintenanceModal"
+      :room-id="selectedRoomId"
+      title="Add Room Maintenance"
+      @close="closeMaintenanceModal"
+      @submit="handleMaintenanceSubmit"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import { useRouter, useRoute, RouterLink } from 'vue-router'
+import { toast } from 'vue-sonner' // ✅ Import vue-sonner langsung
 import { usePropertyStore } from '@/components/stores/property/property.store'
 import { useProvinceStore } from '@/components/stores/province/province.store'
+import { useRoomStore } from '@/components/stores/room/room.store'
 import type { PropertyDetailResponse, RoomForProperty } from '@/components/interfaces/property.interface'
+import type { CreateRoomMaintenanceRequest } from '@/components/stores/room/room.store'
+
+// Components
 import DeletePropertyButton from '@/components/property/DeletePropertyButton.vue'
+import RoomMaintenanceModal from '@/components/room/RoomMaintenanceModal.vue'
 
 // Props
 const props = defineProps<{
@@ -329,6 +339,7 @@ const route = useRoute()
 // Stores
 const propertyStore = usePropertyStore()
 const provinceStore = useProvinceStore()
+const roomStore = useRoomStore() // ✅ Add room store
 
 // Reactive data
 const showDeleteModal = ref(false)
@@ -338,6 +349,10 @@ const dateFilters = ref({
   checkOut: ''
 })
 const dateValidationError = ref('')
+
+// ✅ Add modal state
+const showMaintenanceModal = ref(false)
+const selectedRoomId = ref('')
 
 // ✅ Add computed for today's date
 const today = computed(() => {
@@ -382,7 +397,39 @@ const fetchPropertyDetail = async () => {
     ? dateFilters.value.checkOut 
     : undefined
   
-  await propertyStore.fetchPropertyById(propertyId, checkInDate, checkOutDate)
+  try {
+    await propertyStore.fetchPropertyById(propertyId, checkInDate, checkOutDate)
+    
+    // ✅ Additional context toast after successful property load
+    const property = propertyStore.currentProperty
+    if (property) {
+      const roomTypeCount = property.roomTypes?.length || 0
+      const totalRooms = property.totalRoom || 0
+      
+      if (roomTypeCount > 0) {
+        toast.info('Property Structure Loaded 🏨', {
+          description: `${roomTypeCount} room types with ${totalRooms} total rooms`,
+          duration: 3000
+        })
+      } else {
+        toast.warning('No Room Types Found ⚠️', {
+          description: 'This property has no room types configured yet',
+          action: {
+            label: 'Add Room Types',
+            onClick: () => router.push(`/property/updateroom/${propertyId}`)
+          }
+        })
+      }
+    }
+    
+  } catch (error) {
+    console.error('❌ Error fetching property detail:', error)
+    
+    // ✅ Additional error context toast
+    toast.error('Property Loading Failed', {
+      description: 'Could not load property details and room information'
+    })
+  }
 }
 
 const handleDeleteProperty = async (propertyId: string) => {
@@ -390,14 +437,33 @@ const handleDeleteProperty = async (propertyId: string) => {
     deleting.value = true
     console.log('🗑️ Deleting property from detail view:', propertyId)
     
+    // ✅ Custom loading toast for deletion
+    const loadingToast = toast.loading('Deleting Property...', {
+      description: 'This may take a few moments to complete'
+    })
+    
     await propertyStore.deleteProperty(propertyId)
+    
+    // Dismiss loading toast
+    toast.dismiss(loadingToast)
+    
     console.log('✅ Property deleted successfully')
+    
+    // ✅ Redirect toast
+    toast.success('Redirecting to Property List...', {
+      description: 'Property has been deleted successfully'
+    })
     
     // Redirect to property list
     router.push('/property')
     
   } catch (err) {
     console.error('❌ Error deleting property:', err)
+    
+    // ✅ Error toast for deletion failure
+    toast.error('Failed to Delete Property', {
+      description: 'Property deletion was unsuccessful. Please try again.'
+    })
   } finally {
     deleting.value = false
   }
@@ -411,18 +477,62 @@ const applyDateFilter = async () => {
   validateDates()
   if (dateValidationError.value) {
     console.error('❌ Date validation failed:', dateValidationError.value)
+    
+    // ✅ Validation error toast
+    toast.error('Invalid Date Selection', {
+      description: dateValidationError.value
+    })
     return
   }
   
   if (!isDateFilterValid.value) {
     dateValidationError.value = 'Please select valid check-in and check-out dates'
+    
+    // ✅ Validation error toast
+    toast.error('Invalid Date Range', {
+      description: 'Please select valid check-in and check-out dates'
+    })
     return
   }
   
   try {
+    // ✅ Loading toast for date filter
+    const loadingToast = toast.loading('Checking Room Availability...', {
+      description: `Searching available rooms for ${dateFilters.value.checkIn} - ${dateFilters.value.checkOut}`
+    })
+
     await fetchPropertyDetail()
+    
+    // Dismiss loading toast
+    toast.dismiss(loadingToast)
+
+    // ✅ Additional success toast for date filter applied
+    const property = propertyStore.currentProperty
+    if (property?.roomTypes) {
+      const availableRooms = property.roomTypes.reduce((total, roomType) => {
+        return total + (roomType.rooms?.filter(room => room.status === 1).length || 0)
+      }, 0)
+
+      const totalRooms = property.roomTypes.reduce((total, roomType) => {
+        return total + (roomType.rooms?.length || 0)
+      }, 0)
+
+      toast.success('Room Availability Filter Applied! 📅', {
+        description: `${availableRooms} of ${totalRooms} rooms available for selected dates`,
+        action: {
+          label: 'Clear Filter',
+          onClick: () => clearDateFilter()
+        }
+      })
+    }
+    
   } catch (error) {
     console.error('❌ Error applying date filter:', error)
+    
+    // ✅ Error toast for date filter
+    toast.error('Failed to Apply Date Filter', {
+      description: 'Could not check room availability for selected dates'
+    })
   }
 }
 
@@ -434,9 +544,25 @@ const clearDateFilter = async () => {
   dateValidationError.value = ''
   
   try {
+    // ✅ Info toast for clearing filter
+    toast.info('Clearing Date Filter...', {
+      description: 'Showing all rooms without date restrictions'
+    })
+
     await fetchPropertyDetail()
+
+    // ✅ Success toast for cleared filter
+    toast.success('Date Filter Cleared! 🗓️', {
+      description: 'Now showing all rooms regardless of availability dates'
+    })
+    
   } catch (error) {
     console.error('❌ Error clearing date filter:', error)
+    
+    // ✅ Error toast for clear filter
+    toast.error('Failed to Clear Filter', {
+      description: 'Could not reset room availability view'
+    })
   }
 }
 
@@ -469,42 +595,103 @@ const deleteProperty = async () => {
 }
 
 // Room functions
-const bookRoom = (roomId: string) => {
-  // Navigate to booking creation with room ID
-  router.push(`/bookings/create/${roomId}`)
+const bookRoom = async (roomId: string) => {
+  try {
+    // Show loading toast
+    const loadingToast = toast.loading('Processing room booking...', {
+      description: `Preparing booking for room ${roomId}`
+    })
+
+    // Simulate some validation or processing
+    await new Promise(resolve => setTimeout(resolve, 1000))
+
+    // Dismiss loading toast
+    toast.dismiss(loadingToast)
+
+    // Show success toast
+    toast.success('Redirecting to Booking Page! 🎯', {
+      description: `Opening booking form for room ${roomId}`,
+      action: {
+        label: 'Cancel',
+        onClick: () => toast.dismiss()
+      }
+    })
+
+    // Navigate to booking creation with room ID
+    router.push(`/bookings/create/${roomId}`)
+
+  } catch (error) {
+    toast.error('Failed to Start Booking Process', {
+      description: `Could not initiate booking for room ${roomId}`
+    })
+    console.error('Error starting booking process:', error)
+  }
 }
 
-const maintainRoom = async (roomId: string) => {
+// ✅ Enhanced maintenance methods with detailed toast
+const openMaintenanceModal = (roomId: string) => {
+  console.log('🔧 Opening maintenance modal for room:', roomId)
+  selectedRoomId.value = roomId
+  showMaintenanceModal.value = true
+
+  // ✅ Info toast when opening modal
+  toast.info('Maintenance Modal Opened 🔧', {
+    description: `Setting up maintenance schedule for room ${roomId}`
+  })
+}
+
+const closeMaintenanceModal = () => {
+  console.log('🔧 Closing maintenance modal')
+  showMaintenanceModal.value = false
+  selectedRoomId.value = ''
+
+  // ✅ Info toast when closing modal (optional)
+  toast.info('Maintenance Setup Cancelled', {
+    description: 'Maintenance modal has been closed'
+  })
+}
+
+const handleMaintenanceSubmit = async (maintenanceData: CreateRoomMaintenanceRequest) => {
   try {
-    console.log('🔧 Starting room maintenance for room:', roomId)
+    console.log('🔧 Handling maintenance submission:', maintenanceData)
     
-    // Call backend maintenance endpoint
-    const response = await fetch(`${import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'}/api/property/maintenance/add`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        roomId: roomId,
-        description: 'Room maintenance initiated from property detail view',
-        startDate: new Date().toISOString().split('T')[0],
-        endDate: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString().split('T')[0] // Next day
-      })
+    // ✅ Show custom loading toast for maintenance
+    const loadingToast = toast.loading('Creating Maintenance Schedule...', {
+      description: `Setting up maintenance for room ${maintenanceData.roomId}`
     })
+
+    // Create room maintenance via store (this will also show its own toast)
+    await roomStore.createRoomMaintenance(maintenanceData)
     
-    if (!response.ok) {
-      throw new Error(`Failed to create room maintenance: ${response.status}`)
-    }
+    // Dismiss loading toast
+    toast.dismiss(loadingToast)
+
+    console.log('✅ Room maintenance created successfully')
     
-    const result = await response.json()
-    console.log('✅ Room maintenance created:', result)
+    // Close modal
+    closeMaintenanceModal()
+    
+    // ✅ Additional success toast for UI context
+    toast.success('Refreshing Room Data...', {
+      description: 'Updating room availability status'
+    })
     
     // Refresh property data to show updated room status
     await fetchPropertyDetail()
     
+    // ✅ Final confirmation toast
+    toast.success('Room Status Updated! ✅', {
+      description: `Room ${maintenanceData.roomId} is now scheduled for maintenance`
+    })
+    
   } catch (error) {
     console.error('❌ Error creating room maintenance:', error)
-    // You could show a toast notification here
+    // Error toast is already handled by the store
+    
+    // ✅ Additional context toast for UI
+    toast.error('Maintenance Setup Failed', {
+      description: 'Please check the details and try again'
+    })
   }
 }
 
@@ -534,6 +721,16 @@ const getRoomStatusClass = (status: number): string => {
 
 const getRoomStatusText = (status: number): string => {
   console.log('Room status text for status:', status)
+  
+  // Optional: Show toast when checking maintenance status
+  if (status === 0) {
+    // This could be called too frequently, so maybe remove or add throttling
+    // toast.warning('Room Under Maintenance', {
+    //   description: 'This room is currently not available',
+    //   duration: 2000
+    // })
+  }
+  
   return status === 1 ? 'Available' : 'Not available'
 }
 

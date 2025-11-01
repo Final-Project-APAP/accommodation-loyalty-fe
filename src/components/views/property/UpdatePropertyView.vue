@@ -1,5 +1,3 @@
-<!-- filepath: c:\Users\rsula\Documents\Kuliah\APAP\tugas-individu\accommodation-2306222771-fe\src\components\views\property\UpdatePropertyView.vue -->
-
 <template>
   <div class="min-h-screen bg-gray-50">
     <!-- Main Content -->

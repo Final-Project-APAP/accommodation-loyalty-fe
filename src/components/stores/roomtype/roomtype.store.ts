@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
+import { toast } from 'vue-sonner' // ✅ Import vue-sonner
 import type { 
   CreateRoomTypeRequest,
   AddRoomTypesToPropertyRequest,
@@ -88,12 +89,24 @@ export const useRoomTypeStore = defineStore('roomtype', () => {
       }
 
       currentProperty.value = data.data
+
+      // ✅ Success toast
+      toast.success('Property Data Loaded! 🏨', {
+        description: `Ready to add room types to ${data.data.propertyName}`
+      })
+
       return data.data
 
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to fetch property for room type'
       setError(message)
       console.error('❌ Error fetching property for room type:', err)
+
+      // ✅ Error toast
+      toast.error('Failed to Load Property Data', {
+        description: message
+      })
+
       throw err
     } finally {
       setLoading(false)
@@ -154,12 +167,34 @@ export const useRoomTypeStore = defineStore('roomtype', () => {
       }
 
       roomTypes.value = [...roomTypes.value, ...data.data]
+
+      // ✅ Success toast with detailed info
+      const roomTypeCount = data.data.length
+      const totalRooms = data.data.reduce((total, roomType) => total + (roomType.unit || 0), 0)
+      const propertyName = currentProperty.value?.propertyName || 'Property'
+
+      toast.success('Room Types Added Successfully! 🛏️', {
+        description: `Added ${roomTypeCount} room types with ${totalRooms} rooms to ${propertyName}`,
+        action: {
+          label: 'View Property',
+          onClick: () => {
+            window.open(`/property/${requestData.propertyId}`, '_blank')
+          }
+        }
+      })
+
       return data.data
 
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to add room types to property'
       setError(message)
       console.error('❌ Error adding room types:', err)
+
+      // ✅ Error toast
+      toast.error('Failed to Add Room Types', {
+        description: message
+      })
+
       throw err
     } finally {
       setLoading(false)

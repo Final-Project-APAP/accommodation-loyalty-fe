@@ -1,5 +1,3 @@
-<!-- filepath: c:\Users\rsula\Documents\Kuliah\APAP\tugas-individu\accommodation-2306222771-fe\src\components\property\UpdateRoomTypesSection.vue -->
-
 <template>
   <div class="border-t pt-6">
     <h2 class="text-xl font-bold text-gray-900 mb-6">Room Types</h2>
