@@ -171,9 +171,9 @@
                       <button class="px-3 py-1 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm">
                         Detail
                       </button>
-                    </RouterLink>
-                  </div>
-                </td>
+                      </RouterLink>
+                    </div>
+                  </td>
               </tr>
             </tbody>
           </table>

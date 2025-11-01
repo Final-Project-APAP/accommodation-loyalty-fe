@@ -1,3 +1,280 @@
 <template>
-    
+  <div class="min-h-screen bg-gray-50">
+    <!-- Main Content -->
+    <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <!-- Loading State -->
+      <div v-if="bookingStore.loading" class="flex justify-center items-center py-20">
+        <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
+        <span class="ml-4 text-lg text-gray-600">Loading booking details...</span>
+      </div>
+
+      <!-- Error State -->
+      <div v-else-if="bookingStore.error" class="bg-red-50 border border-red-200 rounded-lg p-6 mb-6">
+        <div class="flex items-center">
+          <svg class="w-6 h-6 text-red-400 mr-3" fill="currentColor" viewBox="0 0 20 20">
+            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
+          </svg>
+          <div>
+            <h3 class="text-red-800 font-medium">Error Loading Booking Details</h3>
+            <p class="text-red-700 mt-1">{{ bookingStore.error }}</p>
+          </div>
+        </div>
+        <button 
+          @click="retryFetch" 
+          class="mt-4 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors"
+        >
+          Try Again
+        </button>
+      </div>
+
+      <!-- Booking Details -->
+      <div v-else-if="booking" class="bg-white rounded-lg shadow-sm border border-gray-200 p-8">
+        <!-- Header with Title, Status Badge, and Action Buttons -->
+        <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between mb-8">
+          <div class="flex-1">
+            <h1 class="text-3xl font-bold text-blue-600 mb-4">
+              Booking Details {{ booking.bookingId }}
+            </h1>
+            
+            <!-- Status Badge -->
+            <BookingStatusBadge :status="booking.bookingStatus" />
+          </div>
+
+          <!-- ✅ Action Buttons with built-in modals -->
+          <div class="mt-4 lg:mt-0 lg:ml-6">
+            <BookingActionButtons
+              :status="booking.bookingStatus"
+              :booking-id="booking.bookingId"
+              :loading="bookingStore.loading"
+              @pay="handlePayment"
+              @cancel="handleCancel"
+              @refund="handleRefund"
+            />
+          </div>
+        </div>
+
+        <!-- Booking Information Grid - Layout sesuai gambar -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-16 gap-y-6">
+          <!-- Property Name -->
+          <div>
+            <p class="text-sm font-medium text-blue-600 mb-1">Property Name</p>
+            <p class="text-gray-900 font-medium">{{ booking.propertyName }}</p>
+          </div>
+
+          <!-- Room Name -->
+          <div>
+            <p class="text-sm font-medium text-blue-600 mb-1">Room Name</p>
+            <p class="text-gray-900 font-medium">{{ booking.roomName }}</p>
+          </div>
+
+          <!-- Customer ID -->
+          <div>
+            <p class="text-sm font-medium text-blue-600 mb-1">Customer ID</p>
+            <p class="text-gray-900 font-mono text-sm">{{ booking.customerId }}</p>
+          </div>
+
+          <!-- Customer Name -->
+          <div>
+            <p class="text-sm font-medium text-blue-600 mb-1">Customer Name</p>
+            <p class="text-gray-900 font-medium">{{ booking.customerName }}</p>
+          </div>
+
+          <!-- Customer Email -->
+          <div>
+            <p class="text-sm font-medium text-blue-600 mb-1">Customer Email</p>
+            <p class="text-gray-900">{{ booking.customerEmail }}</p>
+          </div>
+
+          <!-- Customer Phone -->
+          <div>
+            <p class="text-sm font-medium text-blue-600 mb-1">Customer Phone</p>
+            <p class="text-gray-900">{{ booking.customerPhone }}</p>
+          </div>
+
+          <!-- Check-In -->
+          <div>
+            <p class="text-sm font-medium text-blue-600 mb-1">Check-In</p>
+            <p class="text-gray-900 font-medium">{{ formatDateTime(booking.checkInDate) }}</p>
+          </div>
+
+          <!-- Check-Out -->
+          <div>
+            <p class="text-sm font-medium text-blue-600 mb-1">Check-Out</p>
+            <p class="text-gray-900 font-medium">{{ formatDateTime(booking.checkOutDate) }}</p>
+          </div>
+
+          <!-- Total Days (Left) -->
+          <div>
+            <p class="text-sm font-medium text-blue-600 mb-1">Total Days</p>
+            <p class="text-gray-900 font-medium">{{ booking.totalDays }}</p>
+          </div>
+
+          <!-- Total Days (Right) - Duplicate sesuai gambar -->
+          <div>
+            <p class="text-sm font-medium text-blue-600 mb-1">Total Days</p>
+            <p class="text-gray-900 font-medium">{{ booking.totalDays }}</p>
+          </div>
+
+          <!-- Breakfast -->
+          <div>
+            <p class="text-sm font-medium text-blue-600 mb-1">Breakfast</p>
+            <p class="text-gray-900 font-medium">
+              {{ booking.breakfast ? 'Included' : 'Not Included' }}
+            </p>
+          </div>
+
+          <!-- Total Price -->
+          <div>
+            <p class="text-sm font-medium text-green-600 mb-1">Total Price</p>
+            <p class="text-xl font-bold text-green-600">{{ formatCurrency(booking.totalPrice) }}</p>
+          </div>
+
+          <!-- Refund (Show only for status 4) -->
+          <div v-if="booking.bookingStatus === 4 && booking.refund > 0">
+            <p class="text-sm font-medium text-yellow-600 mb-1">Refund</p>
+            <p class="text-xl font-bold text-yellow-600">{{ formatCurrency(booking.refund) }}</p>
+          </div>
+
+          <div v-if="booking.extraPay > 0">
+            <p class="text-sm font-medium text-orange-600 mb-1">Extra Pay</p>
+            <p class="text-xl font-bold text-orange-600">{{ formatCurrency(booking.extraPay) }}</p>
+          </div>
+
+          <!-- Created Date -->
+          <div>
+            <p class="text-sm font-medium text-blue-600 mb-1">Created Date</p>
+            <p class="text-gray-900">{{ formatDateTime(booking.createdAt) }}</p>
+          </div>
+
+          <!-- Updated Date -->
+          <div class="lg:col-start-1">
+            <p class="text-sm font-medium text-blue-600 mb-1">Updated Date</p>
+            <p class="text-gray-900">{{ formatDateTime(booking.updatedAt) }}</p>
+          </div>
+        </div>
+
+        <!-- Back Button -->
+        <div class="mt-8 pt-6 border-t border-gray-200">
+          <button 
+            @click="goBack"
+            class="px-6 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
+          >
+            Back
+          </button>
+        </div>
+      </div>
+    </main>
+  </div>
 </template>
+
+<script setup lang="ts">
+import { ref, onMounted } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { useAccommodationBookingStore } from '@/components/stores/accommodationbooking/accommodationbooking.store'
+import BookingActionButtons from '@/components/accommodationbooking/BookingActionButtons.vue'
+import BookingStatusBadge from '@/components/accommodationbooking/BookingStatusBadge.vue'
+import type { AccommodationBookingDetailResponse } from '@/components/interfaces/accommodationbooking.interface'
+
+// Router & Route
+const route = useRoute()
+const router = useRouter()
+
+// Store
+const bookingStore = useAccommodationBookingStore()
+
+// State
+const booking = ref<AccommodationBookingDetailResponse | null>(null)
+
+// Methods
+const fetchBookingDetails = async () => {
+  try {
+    const bookingId = route.params.id as string
+    if (!bookingId) {
+      throw new Error('Booking ID is required')
+    }
+
+    const result = await bookingStore.fetchBookingById(bookingId)
+    booking.value = result
+    
+    console.log('📊 Booking loaded:', {
+      bookingId: result.bookingId,
+      status: result.bookingStatus,
+      statusType: typeof result.bookingStatus
+    })
+  } catch (error) {
+    console.error('Failed to fetch booking details:', error)
+  }
+}
+
+const retryFetch = async () => {
+  await fetchBookingDetails()
+}
+
+const goBack = () => {
+  router.back()
+}
+
+// ✅ Simplified action handlers (modals handled by component)
+const handlePayment = async () => {
+  try {
+    if (booking.value) {
+      await bookingStore.payBooking(booking.value.bookingId)
+      booking.value = bookingStore.currentBooking
+    }
+  } catch (error) {
+    console.error('Failed to process payment:', error)
+  }
+}
+
+const handleCancel = async () => {
+  try {
+    if (booking.value) {
+      await bookingStore.cancelBooking(booking.value.bookingId)
+      booking.value = bookingStore.currentBooking
+    }
+  } catch (error) {
+    console.error('Failed to cancel booking:', error)
+  }
+}
+
+const handleRefund = async () => {
+  try {
+    if (booking.value) {
+      await bookingStore.refundBooking(booking.value.bookingId)
+      booking.value = bookingStore.currentBooking
+    }
+  } catch (error) {
+    console.error('Failed to process refund:', error)
+  }
+}
+
+// Utility functions
+const formatCurrency = (amount: number): string => {
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0
+  }).format(amount)
+}
+
+const formatDateTime = (dateString: string): string => {
+  try {
+    const date = new Date(dateString)
+    return new Intl.DateTimeFormat('id-ID', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    }).format(date)
+  } catch {
+    return dateString
+  }
+}
+
+// Lifecycle
+onMounted(async () => {
+  await fetchBookingDetails()
+})
+</script>

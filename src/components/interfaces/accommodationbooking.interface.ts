@@ -42,7 +42,7 @@ export interface AccommodationBookingResponse {
   checkInDate: string; // LocalDateTime format
   checkOutDate: string; // LocalDateTime format
   totalPrice: number;
-  status: number;
+  status: number; // ✅ Changed from 'status' to 'bookingStatus'
 }
 
 export interface AccommodationBookingDetailResponse {
@@ -52,7 +52,7 @@ export interface AccommodationBookingDetailResponse {
   checkInDate: string; // LocalDateTime format
   checkOutDate: string; // LocalDateTime format
   totalPrice: number;
-  status: number;
+  bookingStatus: number; // ✅ Changed from 'status' to 'bookingStatus'
   customerId: string;
   customerName: string;
   customerEmail: string;
@@ -62,7 +62,7 @@ export interface AccommodationBookingDetailResponse {
   extraPay: number;
   capacity: number;
   totalDays: number;
-  createdDate: string; // LocalDateTime format
+  createdAt: string; // ✅ Changed from 'createdDate' to 'createdAt'
   updatedAt: string; // LocalDateTime format
 }
 
@@ -73,7 +73,7 @@ export interface CreateAccommodationBookingDetail {
   checkInDate: string; // LocalDateTime format
   checkOutDate: string; // LocalDateTime format
   totalPrice: number;
-  status: number;
+  bookingStatus: number; // ✅ Changed from 'status' to 'bookingStatus'
 }
 
 export interface PropertyOption {

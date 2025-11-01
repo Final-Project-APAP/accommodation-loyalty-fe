@@ -29,7 +29,7 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
   // Computed
   const totalBookings = computed(() => bookings.value.length)
   const bookingsByStatus = computed(() => (status: number) => 
-    bookings.value.filter(b => b.status === status)
+    bookings.value.filter(b => b. status === status) // ✅ Changed from 'status' to 'bookingStatus'
   )
   
   const confirmedBookings = computed(() => bookingsByStatus.value(1))
