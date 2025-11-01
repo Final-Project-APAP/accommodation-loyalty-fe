@@ -159,7 +159,7 @@
                 <td class="px-6 py-4 whitespace-nowrap">
                   <span :class="[
                     'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium',
-                    bookingStore.getStatusColor(booking.status)
+                    bookingStore.getStatusColor(booking.status) // ✅ Keep as 'status' for list view
                   ]">
                     {{ bookingStore.getStatusDisplayName(booking.status) }}
                   </span>

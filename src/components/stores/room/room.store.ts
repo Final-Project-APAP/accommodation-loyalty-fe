@@ -24,7 +24,7 @@ export const useRoomStore = defineStore('room', () => {
   const maintenanceRecords = ref<RoomMaintenanceResponse[]>([])
 
   // Base URL
-  const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+  const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api'
 
   // Actions
   const setLoading = (value: boolean) => {
@@ -49,7 +49,7 @@ export const useRoomStore = defineStore('room', () => {
 
       console.log('🔧 Creating room maintenance:', requestData)
 
-      const url = `${API_BASE_URL}/api/property/maintenance/add`
+      const url = `${API_BASE_URL}property/maintenance/add`
       
       const response = await fetch(url, {
         method: 'POST',

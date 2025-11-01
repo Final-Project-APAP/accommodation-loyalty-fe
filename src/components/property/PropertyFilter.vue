@@ -23,13 +23,6 @@
         <option value="3">Apartment</option>
       </VSelect>
 
-      <!-- Province Filter -->
-      <ProvinceSelect
-        v-model:selected-code="localFilters.provinceCode"
-        v-model:province-id="localFilters.province"
-        :required="false"
-      />
-
       <!-- Status Filter -->
       <VSelect
         id="status"
@@ -80,10 +73,6 @@
           Type: {{ getTypeDisplayName(localFilters.type) }}
           <button @click="localFilters.type = ''" class="ml-1 text-blue-600 hover:text-blue-800">×</button>
         </span>
-        <span v-if="localFilters.provinceCode" class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
-          Province: {{ getProvinceDisplayName(localFilters.provinceCode) }}
-          <button @click="clearProvinceFilter" class="ml-1 text-blue-600 hover:text-blue-800">×</button>
-        </span>
         <span v-if="localFilters.status" class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
           Status: {{ getStatusDisplayName(localFilters.status) }}
           <button @click="localFilters.status = ''" class="ml-1 text-blue-600 hover:text-blue-800">×</button>
@@ -100,7 +89,6 @@ import { useProvinceStore } from '@/components/stores/province/province.store'
 // Components
 import VInput from '@/components/common/VInput.vue'
 import VSelect from '@/components/common/VSelect.vue'
-import ProvinceSelect from './ProvinceSelect.vue'
 
 // Types
 interface PropertyFilters {

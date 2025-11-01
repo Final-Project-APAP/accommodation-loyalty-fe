@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, readonly } from 'vue'
 import { toast } from 'vue-sonner' // ✅ Import vue-sonner
 import type {
   AccommodationBookingResponse,
@@ -14,7 +14,7 @@ import type {
 } from '@/components/interfaces/accommodationbooking.interface'
 import type { BaseResponseDTO } from '@/components/interfaces/common.response.interface'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api'
 
 export const useAccommodationBookingStore = defineStore('accommodationBooking', () => {
   // State
@@ -29,7 +29,7 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
   // Computed
   const totalBookings = computed(() => bookings.value.length)
   const bookingsByStatus = computed(() => (status: number) => 
-    bookings.value.filter(b => b. status === status) // ✅ Changed from 'status' to 'bookingStatus'
+    bookings.value.filter(b => b. status === status)
   )
   
   const confirmedBookings = computed(() => bookingsByStatus.value(1))
@@ -64,7 +64,7 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       setLoading(true)
       clearError()
 
-      let url = `${API_BASE_URL}/api/bookings`
+      let url = `${API_BASE_URL}/bookings`
       const params = new URLSearchParams()
 
       // ✅ Fix: Ubah kondisi status filter - sama persis seperti property
@@ -136,7 +136,7 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       setLoading(true)
       clearError()
 
-      const url = `${API_BASE_URL}/api/bookings/${id}`
+      const url = `${API_BASE_URL}/bookings/${id}`
       console.log('🚀 Fetching booking detail from:', url)
 
       const response = await fetch(url, {
@@ -196,162 +196,186 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
   /**
    * GET /api/bookings/create - Get available properties for booking
    */
-  const fetchAvailableProperties = async () => {
+  // ✅ Update fetchAvailableProperties - Fix response checking
+  const fetchAvailableProperties = async (): Promise<PropertyOption[]> => {
     try {
-      setLoading(true)
-      clearError()
+      loading.value = true
+      error.value = null
 
-      const url = `${API_BASE_URL}/api/bookings/create`
-      console.log('🚀 Fetching available properties from:', url)
+      console.log('🔄 Fetching available properties from API...')
+
+      const url = `${import.meta.env.VITE_API_URL || 'http://localhost:8080/api'}/bookings/create`
+      console.log('📡 API URL:', url)
 
       const response = await fetch(url, {
         method: 'GET',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
         }
       })
+
+      console.log('📡 Response status:', response.status)
 
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`)
       }
 
-      const data: BaseResponseDTO<PropertyOption[]> = await response.json()
-      console.log('📊 Available properties:', data)
+      const data = await response.json()
+      console.log('📦 Properties API response:', data)
 
-      if (!data.data) {
-        throw new Error('No properties available')
+      // ✅ Fix: Check data.status === 200 (bukan data.success)
+      if (data.status === 200 && data.data && Array.isArray(data.data)) {
+        availableProperties.value = data.data
+        console.log('✅ Properties loaded successfully:', availableProperties.value.length)
+        console.log('📋 Properties data:', availableProperties.value)
+        
+        toast.success('Properties Loaded! 🏨', {
+          description: `Found ${availableProperties.value.length} available properties`
+        })
+        
+        return data.data
+      } else {
+        console.error('❌ Invalid response format:', data)
+        throw new Error('Invalid response format - expected { status: 200, data: [...] }')
       }
 
-      availableProperties.value = data.data
-
-      // ✅ Success toast
-      toast.success('Properties Loaded! 🏨', {
-        description: `Found ${data.data.length} available properties`
-      })
-
-      return data.data
-
     } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to fetch available properties'
-      setError(message)
+      const message = err instanceof Error ? err.message : 'Failed to fetch properties'
+      error.value = message
       console.error('❌ Error fetching properties:', err)
-
-      // ✅ Error toast
+      
       toast.error('Failed to Load Properties', {
         description: message
       })
-
+      
       throw err
     } finally {
-      setLoading(false)
+      loading.value = false
     }
   }
 
   /**
    * GET /api/bookings/roomtypes/{propertyId} - Get room types by property
    */
-  const fetchRoomTypesByProperty = async (propertyId: string) => {
+  // ✅ Update fetchRoomTypesByProperty - Fix URL dan response
+  const fetchRoomTypesByProperty = async (propertyId: string): Promise<RoomTypeOption[]> => {
     try {
-      setLoading(true)
-      clearError()
+      loading.value = true
+      error.value = null
 
-      const url = `${API_BASE_URL}/api/bookings/roomtypes/${propertyId}`
-      console.log('🚀 Fetching room types from:', url)
+      console.log('🔄 Fetching room types for property:', propertyId)
+
+      const url = `${import.meta.env.VITE_API_URL || 'http://localhost:8080/api'}/bookings/roomtypes/${propertyId}`
+      console.log('📡 API URL:', url)
 
       const response = await fetch(url, {
         method: 'GET',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
         }
       })
+
+      console.log('📡 Response status:', response.status)
 
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`)
       }
 
-      const data: BaseResponseDTO<RoomTypeOption[]> = await response.json()
-      console.log('📊 Room types:', data)
+      const data = await response.json()
+      console.log('📦 Room types API response:', data)
 
-      if (!data.data) {
-        throw new Error('No room types available')
+      // ✅ Fix: Check data.status === 200 (bukan data.success)
+      if (data.status === 200 && data.data && Array.isArray(data.data)) {
+        availableRoomTypes.value = data.data
+        console.log('✅ Room types loaded successfully:', availableRoomTypes.value.length)
+        console.log('📋 Room types data:', availableRoomTypes.value)
+        
+        toast.success('Room Types Loaded! 🏠', {
+          description: `Found ${availableRoomTypes.value.length} room types for this property`
+        })
+        
+        return data.data
+      } else {
+        console.error('❌ Invalid response format:', data)
+        throw new Error('Invalid response format - expected { status: 200, data: [...] }')
       }
-
-      availableRoomTypes.value = data.data
-
-      // ✅ Success toast
-      toast.info('Room Types Loaded! 🛏️', {
-        description: `Found ${data.data.length} room types for this property`
-      })
-
-      return data.data
 
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to fetch room types'
-      setError(message)
+      error.value = message
       console.error('❌ Error fetching room types:', err)
-
-      // ✅ Error toast
+      
       toast.error('Failed to Load Room Types', {
         description: message
       })
-
+      
       throw err
     } finally {
-      setLoading(false)
+      loading.value = false
     }
   }
 
   /**
    * GET /api/bookings/rooms/{roomTypeId} - Get available rooms
    */
-  const fetchAvailableRooms = async (roomTypeId: string, checkIn: string, checkOut: string) => {
+  // ✅ Update fetchAvailableRooms - Fix URL dan response
+  const fetchAvailableRooms = async (roomTypeId: string, checkIn: string, checkOut: string): Promise<RoomOption[]> => {
     try {
-      setLoading(true)
-      clearError()
+      loading.value = true
+      error.value = null
 
-      const url = `${API_BASE_URL}/api/bookings/rooms/${roomTypeId}?checkIn=${checkIn}&checkOut=${checkOut}`
-      console.log('🚀 Fetching available rooms from:', url)
+      console.log('🔄 Fetching available rooms:', { roomTypeId, checkIn, checkOut })
+
+      const url = `${import.meta.env.VITE_API_URL || 'http://localhost:8080/api'}/bookings/rooms/${roomTypeId}?checkIn=${checkIn}&checkOut=${checkOut}`
+      console.log('📡 API URL:', url)
 
       const response = await fetch(url, {
         method: 'GET',
         headers: {
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Accept': 'application/json'
         }
       })
+
+      console.log('📡 Response status:', response.status)
 
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`)
       }
 
-      const data: BaseResponseDTO<RoomOption[]> = await response.json()
-      console.log('📊 Available rooms:', data)
+      const data = await response.json()
+      console.log('📦 Available rooms API response:', data)
 
-      if (!data.data) {
-        throw new Error('No rooms available for selected dates')
+      // ✅ Fix: Check data.status === 200 (bukan data.success)
+      if (data.status === 200 && data.data && Array.isArray(data.data)) {
+        availableRooms.value = data.data
+        console.log('✅ Available rooms loaded successfully:', availableRooms.value.length)
+        console.log('📋 Available rooms data:', availableRooms.value)
+        
+        toast.success('Available Rooms Loaded! 🛏️', {
+          description: `Found ${availableRooms.value.length} available rooms for selected dates`
+        })
+        
+        return data.data
+      } else {
+        console.error('❌ Invalid response format:', data)
+        throw new Error('Invalid response format - expected { status: 200, data: [...] }')
       }
-
-      availableRooms.value = data.data
-
-      // ✅ Success toast
-      toast.success('Available Rooms Found! 🛏️', {
-        description: `${data.data.length} rooms available for ${checkIn} - ${checkOut}`
-      })
-
-      return data.data
 
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to fetch available rooms'
-      setError(message)
-      console.error('❌ Error fetching rooms:', err)
-
-      // ✅ Error toast
-      toast.error('No Rooms Available', {
+      error.value = message
+      console.error('❌ Error fetching available rooms:', err)
+      
+      toast.error('Failed to Load Available Rooms', {
         description: message
       })
-
+      
       throw err
     } finally {
-      setLoading(false)
+      loading.value = false
     }
   }
 
@@ -363,7 +387,7 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       setLoading(true)
       clearError()
 
-      const url = `${API_BASE_URL}/api/bookings/create`
+      const url = `${API_BASE_URL}/bookings/create`
       console.log('🚀 Creating booking at:', url)
 
       const response = await fetch(url, {
@@ -433,7 +457,7 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       setLoading(true)
       clearError()
 
-      const url = `${API_BASE_URL}/api/bookings/update`
+      const url = `${API_BASE_URL}/bookings/update`
       console.log('🚀 Updating booking at:', url)
 
       const response = await fetch(url, {
@@ -500,7 +524,7 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       setLoading(true)
       clearError()
 
-      const url = `${API_BASE_URL}/api/bookings/status/pay`
+      const url = `${API_BASE_URL}/bookings/status/pay`
       console.log('🚀 Processing payment at:', url)
 
       const requestData: PaymentStatusAccommodationBookingRequest = {
@@ -571,7 +595,7 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       setLoading(true)
       clearError()
 
-      const url = `${API_BASE_URL}/api/bookings/status/cancel`
+      const url = `${API_BASE_URL}/bookings/status/cancel`
       console.log('🚀 Cancelling booking at:', url)
 
       const requestData: PaymentStatusAccommodationBookingRequest = {
@@ -642,7 +666,7 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       setLoading(true)
       clearError()
 
-      const url = `${API_BASE_URL}/api/bookings/status/refund`
+      const url = `${API_BASE_URL}/bookings/status/refund`
       console.log('🚀 Processing refund at:', url)
 
       const requestData: PaymentStatusAccommodationBookingRequest = {
@@ -756,9 +780,6 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     // State
     bookings,
     currentBooking,
-    availableProperties,
-    availableRoomTypes,
-    availableRooms,
     loading,
     error,
 
@@ -788,6 +809,11 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     getStatusDisplayName,
     getStatusColor,
     formatCurrency,
-    formatDateTime
+    formatDateTime,
+
+    // Readonly properties
+    availableProperties: readonly(availableProperties),
+    availableRoomTypes: readonly(availableRoomTypes),
+    availableRooms: readonly(availableRooms)
   }
 })

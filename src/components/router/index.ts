@@ -14,6 +14,7 @@ import AccommodationBookingView from '@/components/views/accommodationbooking/Ac
 import CreateAccommodationBookingView from '@/components/views/accommodationbooking/CreateAccommodationBookingView.vue'
 import DetailAccommodationBookingView from '@/components/views/accommodationbooking/DetailAccommodationBookingView.vue'
 import UpdateAccommodationBookingView from '@/components/views/accommodationbooking/UpdateAccommodationBookingView.vue'
+import CreateAccommodationBookingFromRoomView from '../views/accommodationbooking/CreateAccommodationBookingFromRoomView.vue'
 
 const routes: RouteRecordRaw[] = [
   // Home/Main Route
@@ -88,8 +89,8 @@ const routes: RouteRecordRaw[] = [
   // GET /api/bookings/create/{id} - Show create booking form with room detail
   {
     path: '/bookings/create/:id',
-    name: 'CreateBookingWithRoom',
-    component: CreateAccommodationBookingView,
+    name: 'CreateBookingFromRoom',
+    component: CreateAccommodationBookingFromRoomView,
     props: true
   },
 

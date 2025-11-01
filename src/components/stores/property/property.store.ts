@@ -10,7 +10,7 @@ import type {
 } from '@/components/interfaces/property.interface'
 import type { BaseResponseDTO } from '@/components/interfaces/common.response.interface'
 
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080'
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api'
 
 export const usePropertyStore = defineStore('property', () => {
   // State
@@ -55,7 +55,7 @@ export const usePropertyStore = defineStore('property', () => {
       setLoading(true)
       clearError()
 
-      let url = `${API_BASE_URL}/api/property`
+      let url = `${API_BASE_URL}/property`
       const params = new URLSearchParams()
 
       if (filters?.type !== undefined) {
@@ -127,7 +127,7 @@ export const usePropertyStore = defineStore('property', () => {
       setLoading(true)
       clearError()
 
-      let url = `${API_BASE_URL}/api/property/${id}`
+      let url = `${API_BASE_URL}/property/${id}`
       const params = new URLSearchParams()
 
       if (checkInDate && checkInDate.trim()) {
@@ -256,7 +256,7 @@ export const usePropertyStore = defineStore('property', () => {
       setLoading(true)
       clearError()
 
-      const url = `${API_BASE_URL}/api/property/update/${id}`
+      const url = `${API_BASE_URL}/property/update/${id}`
       console.log('🚀 Fetching property for update from:', url)
 
       const response = await fetch(url, {
@@ -308,7 +308,7 @@ export const usePropertyStore = defineStore('property', () => {
       setLoading(true)
       clearError()
 
-      const url = `${API_BASE_URL}/api/property/create`
+      const url = `${API_BASE_URL}/property/create`
       console.log('🚀 Creating property at:', url)
       console.log('📤 Request data:', propertyData)
 
@@ -385,7 +385,7 @@ export const usePropertyStore = defineStore('property', () => {
       setLoading(true)
       clearError()
 
-      const url = `${API_BASE_URL}/api/property/update/${id}`
+      const url = `${API_BASE_URL}/property/update/${id}`
       console.log('🚀 Fetching property detail for update from:', url)
 
       const response = await fetch(url, {
@@ -451,7 +451,7 @@ export const usePropertyStore = defineStore('property', () => {
       setLoading(true)
       clearError()
 
-      const url = `${API_BASE_URL}/api/property/update`
+      const url = `${API_BASE_URL}/property/update`
       console.log('🚀 Updating property at:', url)
       console.log('📤 Request data:', propertyData)
 
@@ -529,7 +529,7 @@ export const usePropertyStore = defineStore('property', () => {
       const propertyToDelete = properties.value.find(p => p.propertyId === id)
       const propertyName = propertyToDelete?.name || 'Property'
 
-      const url = `${API_BASE_URL}/api/property/delete/${id}`
+      const url = `${API_BASE_URL}/property/delete/${id}`
       console.log('🚀 Deleting property at:', url)
 
       const response = await fetch(url, {

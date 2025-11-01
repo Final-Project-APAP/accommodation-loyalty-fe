@@ -42,7 +42,7 @@ export interface AccommodationBookingResponse {
   checkInDate: string; // LocalDateTime format
   checkOutDate: string; // LocalDateTime format
   totalPrice: number;
-  status: number; // ✅ Changed from 'status' to 'bookingStatus'
+  status: number;
 }
 
 export interface AccommodationBookingDetailResponse {
@@ -52,7 +52,7 @@ export interface AccommodationBookingDetailResponse {
   checkInDate: string; // LocalDateTime format
   checkOutDate: string; // LocalDateTime format
   totalPrice: number;
-  bookingStatus: number; // ✅ Changed from 'status' to 'bookingStatus'
+  bookingStatus: number;
   customerId: string;
   customerName: string;
   customerEmail: string;
@@ -62,34 +62,38 @@ export interface AccommodationBookingDetailResponse {
   extraPay: number;
   capacity: number;
   totalDays: number;
-  createdAt: string; // ✅ Changed from 'createdDate' to 'createdAt'
+  createdAt: string;
   updatedAt: string; // LocalDateTime format
 }
 
 export interface CreateAccommodationBookingDetail {
-  bookingId: string;
-  propertyName: string;
+  roomId: string;
+  propertyId: string;
+  roomTypeId: string;
   roomName: string;
-  checkInDate: string; // LocalDateTime format
-  checkOutDate: string; // LocalDateTime format
-  totalPrice: number;
-  bookingStatus: number; // ✅ Changed from 'status' to 'bookingStatus'
+  roomTypeCapacity?: number; // ✅ Add optional capacity field
 }
 
 export interface PropertyOption {
   propertyId: string;
-  name: string;
+  propertyName: string;
+  type: number;        
+  address: string;     
 }
 
 export interface RoomTypeOption {
   roomTypeId: string;
-  roomTypeName: string;
-  price: number;
+  name: string;
+  price: number;       
   capacity: number;
+  facility: string;    
+  floor: number;     
 }
 
 export interface RoomOption {
   roomId: string;
-  roomName: string;
-  availabilityStatus: number;
+  name: string;
+  availabilityStatus: number;  
+  roomTypeName: string;        
+  price: number;               
 }
