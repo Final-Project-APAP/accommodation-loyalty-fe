@@ -49,7 +49,7 @@ export const useRoomStore = defineStore('room', () => {
 
       console.log('🔧 Creating room maintenance:', requestData)
 
-      const url = `${API_BASE_URL}property/maintenance/add`
+      const url = `${API_BASE_URL}/property/maintenance/add`
       
       const response = await fetch(url, {
         method: 'POST',

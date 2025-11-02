@@ -43,7 +43,7 @@
           <!-- ✅ Action Buttons with built-in modals -->
           <div class="mt-4 lg:mt-0 lg:ml-6">
             <BookingActionButtons
-              :status="booking.bookingStatus"
+              :booking-status="booking.bookingStatus"
               :booking-id="booking.bookingId"
               :loading="bookingStore.loading"
               @pay="handlePayment"
@@ -130,7 +130,7 @@
           </div>
 
           <!-- Refund (Show only for status 4) -->
-          <div v-if="booking.bookingStatus === 4 && booking.refund > 0">
+          <div v-if="booking.bookingStatus === 3 && booking.refund > 0">
             <p class="text-sm font-medium text-yellow-600 mb-1">Refund</p>
             <p class="text-xl font-bold text-yellow-600">{{ formatCurrency(booking.refund) }}</p>
           </div>

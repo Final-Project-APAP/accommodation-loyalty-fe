@@ -97,3 +97,21 @@ export interface RoomOption {
   roomTypeName: string;        
   price: number;               
 }
+
+// ✅ Add Update Mode Data Interface
+export interface UpdateAccommodationBookingDetail {
+  bookingId: string;
+  propertyId: string;
+  roomTypeId: string;
+  roomId: string;
+  roomName: string;
+  checkIn: string;
+  checkOut: string;
+  customerId: string;
+  customerName: string;
+  customerEmail: string;
+  customerPhone: string;
+  breakfast: boolean;
+  capacity: number;
+  roomTypeCapacity?: number;
+}

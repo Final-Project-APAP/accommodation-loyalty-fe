@@ -319,16 +319,28 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
 
   /**
    * GET /api/bookings/rooms/{roomTypeId} - Get available rooms
+   * ✅ Add excludeBookingId parameter for update mode
    */
-  // ✅ Update fetchAvailableRooms - Fix URL dan response
-  const fetchAvailableRooms = async (roomTypeId: string, checkIn: string, checkOut: string): Promise<RoomOption[]> => {
+  const fetchAvailableRooms = async (
+    roomTypeId: string, 
+    checkIn: string, 
+    checkOut: string,
+    excludeBookingId?: string // ✅ Add optional parameter
+  ): Promise<RoomOption[]> => {
     try {
       loading.value = true
       error.value = null
 
-      console.log('🔄 Fetching available rooms:', { roomTypeId, checkIn, checkOut })
+      console.log('🔄 Fetching available rooms:', { roomTypeId, checkIn, checkOut, excludeBookingId })
 
-      const url = `${import.meta.env.VITE_API_URL || 'http://localhost:8080/api'}/bookings/rooms/${roomTypeId}?checkIn=${checkIn}&checkOut=${checkOut}`
+      // ✅ Build URL with optional excludeBookingId parameter
+      let url = `${import.meta.env.VITE_API_URL || 'http://localhost:8080/api'}/bookings/rooms/${roomTypeId}?checkIn=${checkIn}&checkOut=${checkOut}`
+      
+      if (excludeBookingId) {
+        url += `&excludeBookingId=${excludeBookingId}`
+        console.log('🎯 Excluding booking ID from availability check:', excludeBookingId)
+      }
+      
       console.log('📡 API URL:', url)
 
       const response = await fetch(url, {
@@ -354,8 +366,9 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
         console.log('✅ Available rooms loaded successfully:', availableRooms.value.length)
         console.log('📋 Available rooms data:', availableRooms.value)
         
+        const excludeText = excludeBookingId ? ' (excluding current booking)' : ''
         toast.success('Available Rooms Loaded! 🛏️', {
-          description: `Found ${availableRooms.value.length} available rooms for selected dates`
+          description: `Found ${availableRooms.value.length} available rooms for selected dates${excludeText}`
         })
         
         return data.data
@@ -776,6 +789,71 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     }
   }
 
+  /**
+   * GET /api/bookings/update/{id} - Get booking detail for update
+   */
+  const fetchBookingForUpdate = async (id: string) => {
+    try {
+      setLoading(true)
+      clearError()
+
+      const url = `${API_BASE_URL}/bookings/update/${id}`
+      console.log('🚀 Fetching booking for update from:', url)
+
+      const response = await fetch(url, {
+        method: 'GET',
+        headers: {
+          'Content-Type': 'application/json'
+        }
+      })
+
+      if (!response.ok) {
+        let errorMessage = `HTTP error! status: ${response.status}`
+        
+        try {
+          const errorData = await response.json()
+          if (errorData.message) {
+            errorMessage = errorData.message
+          }
+        } catch (parseError) {
+          console.error('❌ Could not parse error response')
+        }
+        
+        throw new Error(errorMessage)
+      }
+
+      const data: BaseResponseDTO<AccommodationBookingDetailResponse> = await response.json()
+      console.log('📊 Booking for update data:', data)
+
+      if (!data.data) {
+        throw new Error('Booking not found')
+      }
+
+      currentBooking.value = data.data
+
+      // ✅ Success toast
+      toast.success('Booking Details Loaded for Update! 📋', {
+        description: `${data.data.propertyName} - ${data.data.roomName} (${data.data.bookingId})`
+      })
+
+      return data.data
+
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Failed to fetch booking details for update'
+      setError(message)
+      console.error('❌ Error fetching booking for update:', err)
+
+      // ✅ Error toast
+      toast.error('Failed to Load Booking for Update', {
+        description: message
+      })
+
+      throw err
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return {
     // State
     bookings,
@@ -804,6 +882,7 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     payBooking,
     cancelBooking,
     refundBooking,
+    fetchBookingForUpdate,
 
     // Utils
     getStatusDisplayName,
