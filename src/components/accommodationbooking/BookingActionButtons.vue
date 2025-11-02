@@ -3,7 +3,7 @@
     <!-- Pay Button -->
     <button
       v-if="canPay"
-      @click="handlePay"
+      @click="showPayModal = true"
       :disabled="loading"
       class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
     >
@@ -37,7 +37,7 @@
     <!-- Refund Button -->
     <button
       v-if="canRefund"
-      @click="handleRefund"
+      @click="showRefundModal = true"
       :disabled="loading"
       class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
     >
@@ -54,7 +54,7 @@
     <!-- Cancel Button -->
     <button
       v-if="canCancel"
-      @click="handleCancel"
+      @click="showCancelModal = true"
       :disabled="loading"
       class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2"
     >
@@ -67,6 +67,222 @@
       </svg>
       Cancel
     </button>
+
+    <!-- ✅ Pay Confirmation Modal - Same Style as DeletePropertyButton -->
+    <Teleport to="body">
+      <div
+        v-if="showPayModal"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4"
+        style="background-color: rgba(0, 0, 0, 0.3);"
+        @click.self="showPayModal = false"
+      >
+        <div 
+          class="bg-white rounded-lg shadow-xl w-full max-w-md transform transition-all duration-200 ease-out"
+          :class="{ 'scale-100 opacity-100': showPayModal, 'scale-95 opacity-0': !showPayModal }"
+          @click.stop
+        >
+          <!-- Modal Header -->
+          <div class="bg-green-600 text-white px-6 py-4 rounded-t-lg">
+            <div class="flex justify-between items-center">
+              <h3 class="text-lg font-semibold">Confirm Payment?</h3>
+              <button
+                @click="showPayModal = false"
+                class="text-white hover:text-gray-300 transition-colors p-1 rounded-full hover:bg-green-700"
+                :disabled="actionLoading"
+              >
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Modal Body -->
+          <div class="p-6">
+            <!-- Icon & Message -->
+            <div class="flex items-center mb-6">
+              <div class="flex-shrink-0 w-12 h-12 rounded-full bg-green-100 flex items-center justify-center">
+                <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"></path>
+                </svg>
+              </div>
+              <div class="ml-4">
+                <p class="text-gray-700">Are you sure you want to confirm payment for this booking?</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Modal Footer -->
+          <div class="bg-gray-50 px-6 py-4 rounded-b-lg flex justify-end space-x-3 border-t">
+            <button
+              @click="showPayModal = false"
+              :disabled="actionLoading"
+              class="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
+            >
+              No
+            </button>
+            <button
+              @click="confirmPayment"
+              :disabled="actionLoading"
+              class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2"
+            >
+              <span v-if="actionLoading" class="flex items-center">
+                <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 714 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Processing...
+              </span>
+              <span v-else>Yes</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- ✅ Cancel Confirmation Modal - Same Style as DeletePropertyButton -->
+    <Teleport to="body">
+      <div
+        v-if="showCancelModal"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4"
+        style="background-color: rgba(0, 0, 0, 0.3);"
+        @click.self="showCancelModal = false"
+      >
+        <div 
+          class="bg-white rounded-lg shadow-xl w-full max-w-md transform transition-all duration-200 ease-out"
+          :class="{ 'scale-100 opacity-100': showCancelModal, 'scale-95 opacity-0': !showCancelModal }"
+          @click.stop
+        >
+          <!-- Modal Header -->
+          <div class="bg-red-600 text-white px-6 py-4 rounded-t-lg">
+            <div class="flex justify-between items-center">
+              <h3 class="text-lg font-semibold">Cancel Booking?</h3>
+              <button
+                @click="showCancelModal = false"
+                class="text-white hover:text-gray-300 transition-colors p-1 rounded-full hover:bg-red-700"
+                :disabled="actionLoading"
+              >
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Modal Body -->
+          <div class="p-6">
+            <!-- Warning Icon & Message -->
+            <div class="flex items-center mb-6">
+              <div class="flex-shrink-0 w-12 h-12 rounded-full bg-red-100 flex items-center justify-center">
+                <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-2.5L13.732 4c-.77-.833-1.964-.833-2.732 0L3.268 16.5c-.77.833.192 2.5 1.732 2.5z"></path>
+                </svg>
+              </div>
+              <div class="ml-4">
+                <p class="text-gray-700">This action cannot be undone.</p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Modal Footer -->
+          <div class="bg-gray-50 px-6 py-4 rounded-b-lg flex justify-end space-x-3 border-t">
+            <button
+              @click="showCancelModal = false"
+              :disabled="actionLoading"
+              class="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
+            >
+              No
+            </button>
+            <button
+              @click="confirmCancel"
+              :disabled="actionLoading"
+              class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2"
+            >
+              <span v-if="actionLoading" class="flex items-center">
+                <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 718-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 714 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Cancelling...
+              </span>
+              <span v-else>Yes</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
+
+    <!-- ✅ Refund Confirmation Modal - Same Style as DeletePropertyButton -->
+    <Teleport to="body">
+      <div
+        v-if="showRefundModal"
+        class="fixed inset-0 z-50 flex items-center justify-center p-4"
+        style="background-color: rgba(0, 0, 0, 0.3);"
+        @click.self="showRefundModal = false"
+      >
+        <div 
+          class="bg-white rounded-lg shadow-xl w-full max-w-md transform transition-all duration-200 ease-out"
+          :class="{ 'scale-100 opacity-100': showRefundModal, 'scale-95 opacity-0': !showRefundModal }"
+          @click.stop
+        >
+          <!-- Modal Header -->
+          <div class="bg-blue-600 text-white px-6 py-4 rounded-t-lg">
+            <div class="flex justify-between items-center">
+              <h3 class="text-lg font-semibold">Process Refund?</h3>
+              <button
+                @click="showRefundModal = false"
+                class="text-white hover:text-gray-300 transition-colors p-1 rounded-full hover:bg-blue-700"
+                :disabled="actionLoading"
+              >
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Modal Body -->
+          <div class="p-6">
+            <!-- Icon & Message -->
+            <div class="flex items-center mb-6">
+              <div class="flex-shrink-0 w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
+                <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
+                </svg>
+              </div>
+              <div class="ml-4">
+                <p class="text-gray-700">Refund amount: <span class="font-semibold text-blue-600">Rp 900,000.00</span></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Modal Footer -->
+          <div class="bg-gray-50 px-6 py-4 rounded-b-lg flex justify-end space-x-3 border-t">
+            <button
+              @click="showRefundModal = false"
+              :disabled="actionLoading"
+              class="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
+            >
+              No
+            </button>
+            <button
+              @click="confirmRefund"
+              :disabled="actionLoading"
+              class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
+            >
+              <span v-if="actionLoading" class="flex items-center">
+                <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 718-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 714 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                </svg>
+                Processing...
+              </span>
+              <span v-else>Yes</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </Teleport>
   </div>
 </template>
 
@@ -87,12 +303,23 @@ const props = withDefaults(defineProps<Props>(), {
   loading: false
 })
 
+// ✅ Add emits untuk notify parent component
+const emit = defineEmits<{
+  paymentSuccess: []
+  cancelSuccess: []
+  refundSuccess: []
+  actionCompleted: [] // Generic event untuk refresh data
+}>()
+
 // Composables
 const router = useRouter()
 const bookingStore = useAccommodationBookingStore()
 
 // State
 const actionLoading = ref(false)
+const showPayModal = ref(false)
+const showCancelModal = ref(false)
+const showRefundModal = ref(false)
 
 // Computed - Button visibility logic
 const canUpdate = computed(() => {
@@ -119,71 +346,94 @@ const handleUpdate = () => {
   router.push(`/bookings/update/${props.bookingId}`)
 }
 
-const handlePay = async () => {
+// ✅ Updated Confirm Payment Handler
+const confirmPayment = async () => {
   try {
     actionLoading.value = true
     console.log('💳 Processing payment for booking:', props.bookingId)
     
     await bookingStore.payBooking(props.bookingId)
     
-    // Success toast is handled by store
+    showPayModal.value = false
     console.log('✅ Payment processed successfully')
+    
+    // ✅ Emit events untuk notify parent
+    emit('paymentSuccess')
+    emit('actionCompleted')
     
   } catch (error) {
     console.error('❌ Payment failed:', error)
-    // Error toast is handled by store
+    showPayModal.value = false
   } finally {
     actionLoading.value = false
   }
 }
 
-const handleCancel = async () => {
+// ✅ Updated Confirm Cancel Handler
+const confirmCancel = async () => {
   try {
-    // Confirm cancellation
-    const confirmed = window.confirm('Are you sure you want to cancel this booking? This action cannot be undone.')
-    
-    if (!confirmed) {
-      return
-    }
-
     actionLoading.value = true
     console.log('❌ Cancelling booking:', props.bookingId)
     
     await bookingStore.cancelBooking(props.bookingId)
     
-    // Success toast is handled by store
+    showCancelModal.value = false
     console.log('✅ Booking cancelled successfully')
+    
+    // ✅ Emit events untuk notify parent
+    emit('cancelSuccess')
+    emit('actionCompleted')
     
   } catch (error) {
     console.error('❌ Cancellation failed:', error)
-    // Error toast is handled by store
+    showCancelModal.value = false
   } finally {
     actionLoading.value = false
   }
 }
 
-const handleRefund = async () => {
+// ✅ Updated Confirm Refund Handler
+const confirmRefund = async () => {
   try {
-    // Confirm refund request
-    const confirmed = window.confirm('Are you sure you want to request a refund for this booking?')
-    
-    if (!confirmed) {
-      return
-    }
-
     actionLoading.value = true
     console.log('💰 Requesting refund for booking:', props.bookingId)
     
     await bookingStore.refundBooking(props.bookingId)
     
-    // Success toast is handled by store
+    showRefundModal.value = false
     console.log('✅ Refund requested successfully')
+    
+    // ✅ Emit events untuk notify parent
+    emit('refundSuccess')
+    emit('actionCompleted')
     
   } catch (error) {
     console.error('❌ Refund request failed:', error)
-    // Error toast is handled by store
+    showRefundModal.value = false
   } finally {
     actionLoading.value = false
   }
 }
 </script>
+
+<!-- Add the same style section as DeletePropertyButton -->
+<style scoped>
+/* ✅ Smooth modal animations - Same as DeletePropertyButton */
+.modal-enter-active {
+  transition: all 0.2s ease-out;
+}
+
+.modal-leave-active {
+  transition: all 0.15s ease-in;
+}
+
+.modal-enter-from {
+  opacity: 0;
+  transform: scale(0.95);
+}
+
+.modal-leave-to {
+  opacity: 0;
+  transform: scale(0.95);
+}
+</style>

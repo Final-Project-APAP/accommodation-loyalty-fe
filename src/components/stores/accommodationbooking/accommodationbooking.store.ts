@@ -748,8 +748,8 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       case 0: return 'Waiting for Payment'
       case 1: return 'Payment Confirmed'
       case 2: return 'Cancelled'
-      case 3: return 'Done'
-      case 4: return 'Request Refund'
+      case 3: return 'Request Refund'
+      case 4: return 'Done'
       default: return 'Unknown'
     }
   }
@@ -759,8 +759,8 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       case 0: return 'text-yellow-600 bg-yellow-100'
       case 1: return 'text-green-600 bg-green-100'
       case 2: return 'text-red-600 bg-red-100'
-      case 3: return 'text-blue-600 bg-blue-100'
-      case 4: return 'text-purple-600 bg-purple-100'
+      case 3: return 'text-purple-600 bg-purple-100'
+      case 4: return 'text-blue-600 bg-blue-100'
       default: return 'text-gray-600 bg-gray-100'
     }
   }

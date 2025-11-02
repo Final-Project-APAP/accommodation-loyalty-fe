@@ -3,7 +3,7 @@
     <!-- Main Content -->
     <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <!-- Loading State -->
-      <div v-if="bookingStore.loading" class="flex justify-center items-center py-20">
+      <div v-if="isLoading" class="flex justify-center items-center py-20">
         <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-blue-600"></div>
         <span class="ml-4 text-lg text-gray-600">Loading booking details...</span>
       </div>
@@ -40,21 +40,30 @@
             <BookingStatusBadge :status="booking.bookingStatus" />
           </div>
 
-          <!-- ✅ Action Buttons with built-in modals -->
+          <!-- ✅ Action Buttons dengan event listeners -->
           <div class="mt-4 lg:mt-0 lg:ml-6">
             <BookingActionButtons
               :booking-status="booking.bookingStatus"
               :booking-id="booking.bookingId"
-              :loading="bookingStore.loading"
-              @pay="handlePayment"
-              @cancel="handleCancel"
-              @refund="handleRefund"
+              :loading="isRefreshing"
+              @payment-success="handlePaymentSuccess"
+              @cancel-success="handleCancelSuccess"
+              @refund-success="handleRefundSuccess"
+              @action-completed="handleActionCompleted"
             />
           </div>
         </div>
 
+        <!-- ✅ Loading overlay saat data sedang di-refresh -->
+        <div v-if="isRefreshing" class="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center rounded-lg">
+          <div class="flex items-center">
+            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
+            <span class="ml-3 text-blue-600 font-medium">Updating...</span>
+          </div>
+        </div>
+
         <!-- Booking Information Grid - Layout sesuai gambar -->
-        <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-16 gap-y-6">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-x-16 gap-y-6 relative">
           <!-- Property Name -->
           <div>
             <p class="text-sm font-medium text-blue-600 mb-1">Property Name</p>
@@ -168,7 +177,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAccommodationBookingStore } from '@/components/stores/accommodationbooking/accommodationbooking.store'
 import BookingActionButtons from '@/components/accommodationbooking/BookingActionButtons.vue'
@@ -184,6 +193,10 @@ const bookingStore = useAccommodationBookingStore()
 
 // State
 const booking = ref<AccommodationBookingDetailResponse | null>(null)
+const isRefreshing = ref(false) // ✅ Separate loading state untuk refresh
+
+// ✅ Computed untuk loading states
+const isLoading = computed(() => bookingStore.loading && !isRefreshing.value)
 
 // Methods
 const fetchBookingDetails = async () => {
@@ -206,6 +219,32 @@ const fetchBookingDetails = async () => {
   }
 }
 
+// ✅ Dedicated refresh method untuk after actions
+const refreshBookingData = async () => {
+  try {
+    isRefreshing.value = true
+    console.log('🔄 Refreshing booking data after action...')
+    
+    const bookingId = route.params.id as string
+    if (!bookingId) return
+
+    // ✅ Fetch fresh data without showing main loading state
+    const result = await bookingStore.fetchBookingById(bookingId)
+    booking.value = result
+    
+    console.log('✅ Booking data refreshed:', {
+      bookingId: result.bookingId,
+      newStatus: result.bookingStatus,
+      updatedAt: result.updatedAt
+    })
+    
+  } catch (error) {
+    console.error('❌ Failed to refresh booking data:', error)
+  } finally {
+    isRefreshing.value = false
+  }
+}
+
 const retryFetch = async () => {
   await fetchBookingDetails()
 }
@@ -214,38 +253,25 @@ const goBack = () => {
   router.back()
 }
 
-// ✅ Simplified action handlers (modals handled by component)
-const handlePayment = async () => {
-  try {
-    if (booking.value) {
-      await bookingStore.payBooking(booking.value.bookingId)
-      booking.value = bookingStore.currentBooking
-    }
-  } catch (error) {
-    console.error('Failed to process payment:', error)
-  }
+// ✅ Event Handlers untuk action success
+const handlePaymentSuccess = async () => {
+  console.log('🎉 Payment successful - refreshing data...')
+  await refreshBookingData()
 }
 
-const handleCancel = async () => {
-  try {
-    if (booking.value) {
-      await bookingStore.cancelBooking(booking.value.bookingId)
-      booking.value = bookingStore.currentBooking
-    }
-  } catch (error) {
-    console.error('Failed to cancel booking:', error)
-  }
+const handleCancelSuccess = async () => {
+  console.log('🎉 Cancellation successful - refreshing data...')
+  await refreshBookingData()
 }
 
-const handleRefund = async () => {
-  try {
-    if (booking.value) {
-      await bookingStore.refundBooking(booking.value.bookingId)
-      booking.value = bookingStore.currentBooking
-    }
-  } catch (error) {
-    console.error('Failed to process refund:', error)
-  }
+const handleRefundSuccess = async () => {
+  console.log('🎉 Refund successful - refreshing data...')
+  await refreshBookingData()
+}
+
+const handleActionCompleted = async () => {
+  console.log('🎉 Action completed - refreshing data...')
+  await refreshBookingData()
 }
 
 // Utility functions
