@@ -51,11 +51,6 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     error.value = message
   }
 
-  // ==================== API CALLS ====================
-
-  /**
-   * GET /api/bookings - Get all bookings with filters
-   */
   const fetchAllBookings = async (filters?: {
     status?: number
     search?: string
@@ -67,12 +62,12 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       let url = `${API_BASE_URL}/bookings`
       const params = new URLSearchParams()
 
-      // ✅ Fix: Ubah kondisi status filter - sama persis seperti property
+      // ✅ Fix: Ubah kondisi status filter
       if (filters?.status !== undefined && filters.status !== -1) {
         params.append('status', filters.status.toString())
       }
       
-      // ✅ Search filter - sama seperti property
+      // ✅ Search filter
       if (filters?.search && filters.search.trim()) {
         params.append('search', filters.search.trim())
       }
@@ -99,25 +94,44 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       const data: BaseResponseDTO<AccommodationBookingResponse[]> = await response.json()
       console.log('📊 Bookings data:', data)
 
-      if (!data.data) {
-        throw new Error('No data received')
+      // ✅ Fix: Handle berbagai format response
+      let bookingsData: AccommodationBookingResponse[] = []
+
+      if (data.data && Array.isArray(data.data)) {
+        // Standard response format: { status: 200, data: [...] }
+        bookingsData = data.data
+      } else if (Array.isArray(data)) {
+        // Direct array response: [...]
+        bookingsData = data
+      } else if (data.status === 200) {
+        // Response dengan status 200 tapi data kosong
+        bookingsData = []
+      } else {
+        // Hanya throw error jika benar-benar ada masalah response
+        console.warn('⚠️ Unexpected response format:', data)
+        bookingsData = []
       }
 
-      bookings.value = data.data
+      bookings.value = bookingsData
 
-      // ✅ Success toast
-      toast.success('Bookings Loaded Successfully! 📋', {
-        description: `Found ${data.data.length} bookings${filters?.search ? ` matching "${filters.search}"` : ''}`
-      })
+      // ✅ Fix: Jangan show error toast untuk empty data
+      if (bookingsData.length > 0) {
+        toast.success('Bookings Loaded Successfully! 📋', {
+          description: `Found ${bookingsData.length} bookings${filters?.search ? ` matching "${filters.search}"` : ''}`
+        })
+      } else {
+        // ✅ Silent untuk empty state - UI akan handle sendiri
+        console.log('📋 No bookings found - showing empty state')
+      }
 
-      return data.data
+      return bookingsData
 
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to fetch bookings'
       setError(message)
       console.error('❌ Error fetching bookings:', err)
 
-      // ✅ Error toast
+      // ✅ Only show error toast for real errors
       toast.error('Failed to Load Bookings', {
         description: message
       })
@@ -128,9 +142,6 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     }
   }
 
-  /**
-   * GET /api/bookings/{id} - Get booking detail by ID
-   */
   const fetchBookingById = async (id: string) => {
     try {
       setLoading(true)
@@ -193,10 +204,6 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     }
   }
 
-  /**
-   * GET /api/bookings/create - Get available properties for booking
-   */
-  // ✅ Update fetchAvailableProperties - Fix response checking
   const fetchAvailableProperties = async (): Promise<PropertyOption[]> => {
     try {
       loading.value = true
@@ -255,10 +262,6 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     }
   }
 
-  /**
-   * GET /api/bookings/roomtypes/{propertyId} - Get room types by property
-   */
-  // ✅ Update fetchRoomTypesByProperty - Fix URL dan response
   const fetchRoomTypesByProperty = async (propertyId: string): Promise<RoomTypeOption[]> => {
     try {
       loading.value = true
@@ -317,10 +320,6 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     }
   }
 
-  /**
-   * GET /api/bookings/rooms/{roomTypeId} - Get available rooms
-   * ✅ Add excludeBookingId parameter for update mode
-   */
   const fetchAvailableRooms = async (
     roomTypeId: string, 
     checkIn: string, 
@@ -392,9 +391,6 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     }
   }
 
-  /**
-   * POST /api/bookings/create - Create new booking
-   */
   const createBooking = async (bookingData: CreateAccommodationBookingRequest) => {
     try {
       setLoading(true)
@@ -462,9 +458,6 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     }
   }
 
-  /**
-   * PUT /api/bookings/update - Update booking
-   */
   const updateBooking = async (bookingData: UpdateAccommodationBookingRequest) => {
     try {
       setLoading(true)
@@ -529,9 +522,6 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     }
   }
 
-  /**
-   * POST /api/bookings/status/pay - Pay booking
-   */
   const payBooking = async (bookingId: string) => {
     try {
       setLoading(true)
@@ -600,9 +590,6 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     }
   }
 
-  /**
-   * POST /api/bookings/status/cancel - Cancel booking
-   */
   const cancelBooking = async (bookingId: string) => {
     try {
       setLoading(true)
@@ -671,9 +658,6 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     }
   }
 
-  /**
-   * POST /api/bookings/status/refund - Refund booking
-   */
   const refundBooking = async (bookingId: string) => {
     try {
       setLoading(true)
@@ -789,9 +773,6 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     }
   }
 
-  /**
-   * GET /api/bookings/update/{id} - Get booking detail for update
-   */
   const fetchBookingForUpdate = async (id: string) => {
     try {
       setLoading(true)

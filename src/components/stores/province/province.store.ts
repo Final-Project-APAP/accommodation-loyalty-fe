@@ -61,9 +61,6 @@ export const useProvinceStore = defineStore('province', () => {
     error.value = message
   }
 
-  /**
-   * ✅ Fetch provinces from backend property API
-   */
   const fetchProvinces = async () => {
     try {
       setLoading(true)
@@ -105,24 +102,15 @@ export const useProvinceStore = defineStore('province', () => {
     }
   }
 
-  /**
-   * Convert province code to integer for backend
-   */
   const getProvinceIntegerByCode = (code: string): number | null => {
     return PROVINCE_CODE_TO_INTEGER_MAP[code] || null
   }
 
-  /**
-   * Get province name by integer (from backend property data)
-   */
   const getProvinceNameByInteger = (provinceInt: number): string => {
     const province = getProvinceByInteger.value(provinceInt)
     return province?.name || `Province ${provinceInt}`
   }
 
-  /**
-   * Get province name by code
-   */
   const getProvinceNameByCode = (code: string): string => {
     const province = getProvinceByCode.value(code)
     return province?.name || `Province ${code}`

@@ -260,12 +260,37 @@ const handleSubmit = async () => {
       end: form.value.maintenanceEnd
     })
 
-    // Convert to ISO format for backend
+    // ✅ Fix: Convert to local ISO format without timezone conversion
+    const formatToLocalISO = (dateTimeString: string): string => {
+      // Create date object from datetime-local input
+      const date = new Date(dateTimeString)
+      
+      // Get timezone offset in minutes
+      const timezoneOffset = date.getTimezoneOffset()
+      
+      // Adjust for timezone offset to get correct local time
+      const localDate = new Date(date.getTime() - (timezoneOffset * 60000))
+      
+      // Return ISO string but remove the 'Z' to indicate local time
+      return localDate.toISOString().slice(0, -1)
+    }
+
     const requestData: CreateRoomMaintenanceRequest = {
       roomId: props.roomId,
-      maintenanceStart: new Date(form.value.maintenanceStart).toISOString(),
-      maintenanceEnd: new Date(form.value.maintenanceEnd).toISOString()
+      maintenanceStart: formatToLocalISO(form.value.maintenanceStart),
+      maintenanceEnd: formatToLocalISO(form.value.maintenanceEnd)
     }
+
+    console.log('📅 Converted dates:', {
+      original: {
+        start: form.value.maintenanceStart,
+        end: form.value.maintenanceEnd
+      },
+      converted: {
+        start: requestData.maintenanceStart,
+        end: requestData.maintenanceEnd
+      }
+    })
 
     emit('submit', requestData)
 

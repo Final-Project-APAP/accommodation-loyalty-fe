@@ -41,11 +41,6 @@ export const usePropertyStore = defineStore('property', () => {
     error.value = message
   }
 
-  // ==================== API CALLS ====================
-
-  /**
-   * GET /api/property - Get all properties
-   */
   const fetchAllProperties = async (filters?: {
     type?: number
     activeStatus?: number
@@ -90,25 +85,44 @@ export const usePropertyStore = defineStore('property', () => {
       const data: BaseResponseDTO<PropertyResponse[]> = await response.json()
       console.log('📊 Properties data:', data)
 
-      if (!data.data) {
-        throw new Error('No data received')
+      // ✅ Fix: Handle berbagai format response
+      let propertiesData: PropertyResponse[] = []
+
+      if (data.data && Array.isArray(data.data)) {
+        // Standard response format: { status: 200, data: [...] }
+        propertiesData = data.data
+      } else if (Array.isArray(data)) {
+        // Direct array response: [...]
+        propertiesData = data
+      } else if (data.status === 200) {
+        // Response dengan status 200 tapi data kosong
+        propertiesData = []
+      } else {
+        // Hanya throw error jika benar-benar ada masalah response
+        console.warn('⚠️ Unexpected response format:', data)
+        propertiesData = []
       }
 
-      properties.value = data.data
+      properties.value = propertiesData
 
-      // ✅ Success toast dengan Vue Sonner
-      toast.success('Properties Loaded Successfully! 🏨', {
-        description: `Found ${data.data.length} properties${filters?.search ? ` matching "${filters.search}"` : ''}`
-      })
+      // ✅ Fix: Jangan show error toast untuk empty data
+      if (propertiesData.length > 0) {
+        toast.success('Properties Loaded Successfully! 🏨', {
+          description: `Found ${propertiesData.length} properties${filters?.search ? ` matching "${filters.search}"` : ''}`
+        })
+      } else {
+        // ✅ Silent untuk empty state - UI akan handle sendiri
+        console.log('📋 No properties found - showing empty state')
+      }
 
-      return data.data
+      return propertiesData
 
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Failed to fetch properties'
       setError(message)
       console.error('❌ Error fetching properties:', err)
 
-      // ✅ Error toast
+      // ✅ Only show error toast for real errors
       toast.error('Failed to Load Properties', {
         description: message
       })
@@ -119,9 +133,6 @@ export const usePropertyStore = defineStore('property', () => {
     }
   }
 
-  /**
-   * GET /api/property/{id} - Get property by ID
-   */
   const fetchPropertyById = async (id: string, checkInDate?: string, checkOutDate?: string) => {
     try {
       setLoading(true)
@@ -248,9 +259,6 @@ export const usePropertyStore = defineStore('property', () => {
     }
   }
 
-  /**
-   * GET /api/property/update/{id} - Get property for update
-   */
   const fetchPropertyForUpdate = async (id: string) => {
     try {
       setLoading(true)
@@ -300,9 +308,6 @@ export const usePropertyStore = defineStore('property', () => {
     }
   }
 
-  /**
-   * POST /api/property/create - Create new property
-   */
   const createProperty = async (propertyData: CreatePropertyRequest) => {
     try {
       setLoading(true)
@@ -377,9 +382,6 @@ export const usePropertyStore = defineStore('property', () => {
     }
   }
 
-  /**
-   * GET /api/property/update/{id} - Get property detail for update
-   */
   const fetchPropertyDetailForUpdate = async (id: string) => {
     try {
       setLoading(true)
@@ -443,9 +445,6 @@ export const usePropertyStore = defineStore('property', () => {
     }
   }
 
-  /**
-   * PUT /api/property/update - Update property with room types
-   */
   const updatePropertyWithRoomTypes = async (propertyData: UpdatePropertyRequest) => {
     try {
       setLoading(true)
@@ -517,9 +516,6 @@ export const usePropertyStore = defineStore('property', () => {
     }
   }
 
-  /**
-   * DELETE /api/property/delete/{id} - Delete property
-   */
   const deleteProperty = async (id: string) => {
     try {
       setLoading(true)

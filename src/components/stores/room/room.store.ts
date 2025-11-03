@@ -39,9 +39,6 @@ export const useRoomStore = defineStore('room', () => {
     error.value = ''
   }
 
-  /**
-   * POST /api/property/maintenance/add - Create room maintenance
-   */
   const createRoomMaintenance = async (requestData: CreateRoomMaintenanceRequest): Promise<RoomMaintenanceResponse> => {
     try {
       setLoading(true)
@@ -114,9 +111,6 @@ export const useRoomStore = defineStore('room', () => {
     }
   }
 
-  /**
-   * Get maintenance records for a specific room
-   */
   const getMaintenanceByRoomId = (roomId: string): RoomMaintenanceResponse[] => {
     const records = maintenanceRecords.value.filter(record => record.roomId === roomId)
     
@@ -133,9 +127,6 @@ export const useRoomStore = defineStore('room', () => {
     return records
   }
 
-  /**
-   * Clear all maintenance records
-   */
   const clearMaintenanceRecords = () => {
     const recordCount = maintenanceRecords.value.length
     maintenanceRecords.value = []
@@ -148,9 +139,6 @@ export const useRoomStore = defineStore('room', () => {
     }
   }
 
-  /**
-   * Format date for display
-   */
   const formatDateTime = (dateTimeString: string): string => {
     try {
       const date = new Date(dateTimeString)
@@ -174,9 +162,6 @@ export const useRoomStore = defineStore('room', () => {
     }
   }
 
-  /**
-   * Check if maintenance is currently active
-   */
   const isMaintenanceActive = (maintenance: RoomMaintenanceResponse): boolean => {
     const now = new Date()
     const start = new Date(maintenance.maintenanceStart)
@@ -185,9 +170,6 @@ export const useRoomStore = defineStore('room', () => {
     return now >= start && now <= end
   }
 
-  /**
-   * Get upcoming maintenances (starting in next 24 hours)
-   */
   const getUpcomingMaintenances = (): RoomMaintenanceResponse[] => {
     const now = new Date()
     const next24Hours = new Date(now.getTime() + 24 * 60 * 60 * 1000)
@@ -208,9 +190,6 @@ export const useRoomStore = defineStore('room', () => {
     return upcoming
   }
 
-  /**
-   * Cancel maintenance (if backend supports it)
-   */
   const cancelMaintenance = async (roomId: string, maintenanceStart: string): Promise<void> => {
     try {
       setLoading(true)

@@ -45,9 +45,6 @@ export const useRoomTypeStore = defineStore('roomtype', () => {
     error.value = message
   }
 
-  /**
-   * GET /api/property/updateroom/{propertyId} - Get property detail for room type
-   */
   const fetchPropertyForRoomType = async (propertyId: string): Promise<PropertyDetailForRoomType> => {
     try {
       setLoading(true)
@@ -113,9 +110,6 @@ export const useRoomTypeStore = defineStore('roomtype', () => {
     }
   }
 
-  /**
-   * POST /api/property/updateroom - Add room types to property (tanpa propertyId di path)
-   */
   const addRoomTypesToProperty = async (requestData: AddRoomTypesToPropertyRequest): Promise<RoomTypeResponse[]> => {
     try {
       setLoading(true)

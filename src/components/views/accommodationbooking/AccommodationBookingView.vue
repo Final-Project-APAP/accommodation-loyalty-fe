@@ -2,7 +2,6 @@
   <div class="min-h-screen bg-gray-50">
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <!-- ✅ Add Booking Button - Same as PropertyView -->
       <div class="flex justify-between items-center mb-6">
         <RouterLink to="/bookings/create">
           <button class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center">
@@ -14,7 +13,6 @@
         </RouterLink>
       </div>
 
-      <!-- ✅ Filters - Same positioning as PropertyView -->
       <BookingFilters
         :loading="bookingStore.loading"
         :initial-filters="currentFilters"
@@ -22,8 +20,7 @@
         @clear-filters="handleClearFilters"
       />
 
-      <!-- Stats Cards - Linear Row Layout -->
-      <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+      <div v-if="!isEmptyState" class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
         <!-- Total Bookings -->
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <div class="flex items-center justify-between">
@@ -99,7 +96,7 @@
           </div>
         </div>
       
-        <!-- Request Refund - ✅ Updated with Dollar Icon -->
+        <!-- Request Refund -->
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <div class="flex items-center justify-between">
             <div>
@@ -107,7 +104,6 @@
               <p class="text-2xl font-bold text-purple-600">{{ bookingStore.refundRequestBookings.length }}</p>
             </div>
             <div class="p-3 bg-purple-100 rounded-full">
-              <!-- ✅ Dollar Sign Icon -->
               <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
               </svg>
@@ -122,8 +118,7 @@
         <span class="ml-4 text-lg text-gray-600">Loading bookings...</span>
       </div>
 
-      <!-- Error State -->
-      <div v-else-if="bookingStore.error" class="bg-red-50 border border-red-200 rounded-lg p-6 mb-6">
+      <div v-else-if="bookingStore.error && !isEmptyState" class="bg-red-50 border border-red-200 rounded-lg p-6 mb-6">
         <div class="flex items-center">
           <svg class="w-6 h-6 text-red-400 mr-3" fill="currentColor" viewBox="0 0 20 20">
             <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"></path>
@@ -141,8 +136,56 @@
         </button>
       </div>
 
-      <!-- Bookings Table -->
-      <div v-else class="bg-white rounded-lg shadow-sm border overflow-hidden">
+      <div v-else-if="isEmptyState" class="text-center py-20">
+        <svg class="w-24 h-24 text-gray-300 mx-auto mb-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+        </svg>
+        
+        <div v-if="hasActiveFilters">
+          <h3 class="text-xl font-semibold text-gray-900 mb-3">No Bookings Match Your Filters</h3>
+          <p class="text-gray-600 mb-6 max-w-md mx-auto">
+            Try adjusting your search criteria or removing some filters to see more results.
+          </p>
+          <div class="flex flex-col sm:flex-row gap-3 justify-center">
+            <button 
+              @click="handleClearFilters"
+              class="px-6 py-3 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors inline-flex items-center justify-center"
+            >
+              <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+              </svg>
+              Clear Filters
+            </button>
+            <RouterLink to="/bookings/create">
+              <button class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors inline-flex items-center justify-center">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+                </svg>
+                Add New Booking
+              </button>
+            </RouterLink>
+          </div>
+        </div>
+        
+        <!-- ✅ No bookings exist at all -->
+        <div v-else>
+          <h3 class="text-xl font-semibold text-gray-900 mb-3">No Bookings Yet</h3>
+          <p class="text-gray-600 mb-6 max-w-md mx-auto">
+            Get started by creating your first booking. Manage reservations for your properties easily.
+          </p>
+          <RouterLink to="/bookings/create">
+            <button class="px-8 py-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors inline-flex items-center justify-center text-lg font-medium">
+              <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
+              </svg>
+              Create Your First Booking
+            </button>
+          </RouterLink>
+        </div>
+      </div>
+
+      <!-- ✅ Bookings Table - Only show when we have data -->
+      <div v-else-if="bookingStore.bookings.length > 0" class="bg-white rounded-lg shadow-sm border overflow-hidden">
         <div class="overflow-x-auto">
           <table class="min-w-full divide-y divide-gray-200">
             <thead class="bg-gray-50">
@@ -178,10 +221,7 @@
                  {{ booking.totalPrice }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap">
-                  <span :class="[
-                    'inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium',
-                    bookingStore.getStatusColor(booking.status) // ✅ Keep as 'status' for list view
-                  ]">
+                  <span :class="['inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium', bookingStore.getStatusColor(booking.status)]">
                     {{ bookingStore.getStatusDisplayName(booking.status) }}
                   </span>
                 </td>
@@ -192,28 +232,12 @@
                       <button class="px-3 py-1 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors text-sm">
                         Detail
                       </button>
-                      </RouterLink>
-                    </div>
-                  </td>
+                    </RouterLink>
+                  </div>
+                </td>
               </tr>
             </tbody>
           </table>
-
-          <!-- Empty State -->
-          <div v-if="bookingStore.bookings.length === 0" class="text-center py-12">
-            <svg class="w-16 h-16 text-gray-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v10a2 2 0 002 2h8a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
-            </svg>
-            <h3 class="text-lg font-medium text-gray-900 mb-2">No Bookings Found</h3>
-            <p class="text-gray-600 mb-4">
-              {{ currentFilters.search ? `No bookings match "${currentFilters.search}"` : 'No bookings match your current filters.' }}
-            </p>
-            <RouterLink to="/bookings/create">
-              <button class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                {{ currentFilters.search ? 'Add New Booking' : 'Add First Booking' }}
-              </button>
-            </RouterLink>
-          </div>
         </div>
       </div>
     </main>
@@ -221,7 +245,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { RouterLink } from 'vue-router'
 import { useAccommodationBookingStore } from '@/components/stores/accommodationbooking/accommodationbooking.store'
 import BookingFilters from '@/components/accommodationbooking/BookingFilters.vue'
@@ -231,6 +255,18 @@ const bookingStore = useAccommodationBookingStore()
 
 // State
 const currentFilters = ref<{ status?: number; search?: string }>({})
+
+// ✅ Computed properties for better state management
+const isEmptyState = computed(() => {
+  return !bookingStore.loading && 
+         !bookingStore.error && 
+         bookingStore.bookings.length === 0
+})
+
+const hasActiveFilters = computed(() => {
+  return (currentFilters.value.search && currentFilters.value.search.trim() !== '') ||
+         (currentFilters.value.status !== undefined && currentFilters.value.status !== null)
+})
 
 // Methods
 const fetchBookings = async (filters?: { status?: number; search?: string }) => {
