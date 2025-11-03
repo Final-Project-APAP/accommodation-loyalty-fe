@@ -35,8 +35,8 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
   const confirmedBookings = computed(() => bookingsByStatus.value(1))
   const waitingBookings = computed(() => bookingsByStatus.value(0))
   const cancelledBookings = computed(() => bookingsByStatus.value(2))
-  const doneBookings = computed(() => bookingsByStatus.value(3))
-  const refundRequestBookings = computed(() => bookingsByStatus.value(4))
+  const doneBookings = computed(() => bookingsByStatus.value(4))
+  const refundRequestBookings = computed(() => bookingsByStatus.value(3))
 
   // Actions
   const clearError = () => {

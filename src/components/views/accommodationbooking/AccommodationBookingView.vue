@@ -22,8 +22,9 @@
         @clear-filters="handleClearFilters"
       />
 
-      <!-- Stats Cards -->
-      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6 mb-8">
+      <!-- Stats Cards - Linear Row Layout -->
+      <div class="grid grid-cols-1 md:grid-cols-3 lg:grid-cols-6 gap-4 mb-8">
+        <!-- Total Bookings -->
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <div class="flex items-center justify-between">
             <div>
@@ -37,7 +38,8 @@
             </div>
           </div>
         </div>
-
+      
+        <!-- Waiting Payment -->
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <div class="flex items-center justify-between">
             <div>
@@ -51,7 +53,8 @@
             </div>
           </div>
         </div>
-
+      
+        <!-- Confirmed -->
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <div class="flex items-center justify-between">
             <div>
@@ -65,7 +68,8 @@
             </div>
           </div>
         </div>
-
+      
+        <!-- Done -->
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <div class="flex items-center justify-between">
             <div>
@@ -79,7 +83,8 @@
             </div>
           </div>
         </div>
-
+      
+        <!-- Cancelled -->
         <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
           <div class="flex items-center justify-between">
             <div>
@@ -89,6 +94,22 @@
             <div class="p-3 bg-red-100 rounded-full">
               <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </div>
+          </div>
+        </div>
+      
+        <!-- Request Refund - ✅ Updated with Dollar Icon -->
+        <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="text-sm font-medium text-gray-600">Request Refund</p>
+              <p class="text-2xl font-bold text-purple-600">{{ bookingStore.refundRequestBookings.length }}</p>
+            </div>
+            <div class="p-3 bg-purple-100 rounded-full">
+              <!-- ✅ Dollar Sign Icon -->
+              <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1" />
               </svg>
             </div>
           </div>
@@ -148,13 +169,13 @@
                   {{ booking.roomName }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                  {{ bookingStore.formatDateTime(booking.checkInDate) }}
+                 {{ booking.checkInDate }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                  {{ bookingStore.formatDateTime(booking.checkOutDate) }}
+                 {{ booking.checkOutDate }}
                 </td>
-                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900 font-semibold">
-                  {{ bookingStore.formatCurrency(booking.totalPrice) }}
+                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                 {{ booking.totalPrice }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap">
                   <span :class="[

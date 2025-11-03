@@ -49,13 +49,13 @@ const getLinkClass = (path: string) => route.path === path ? 'text-pink-600' : '
           </RouterLink>
           
           <RouterLink 
-            to="/" 
+            to="/chart" 
             class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors relative"
-            :class="{ 'text-blue-600': route.path === '/' }"
+            :class="{ 'text-blue-600': route.path === '/chart' }"
           >
             Statistics
             <span 
-              v-if="route.path === '/'"
+              v-if="route.path === '/chart'"
               class="absolute -bottom-4 left-0 right-0 h-0.5 bg-blue-600"
             ></span>
           </RouterLink>

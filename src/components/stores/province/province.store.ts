@@ -69,9 +69,9 @@ export const useProvinceStore = defineStore('province', () => {
       setLoading(true)
       clearError()
 
-      console.log('🚀 Fetching provinces from backend:', `${API_BASE_URL}/api/property/provinces`)
+      console.log('🚀 Fetching provinces from backend:', `${API_BASE_URL}/property/provinces`)
 
-      const response = await fetch(`${API_BASE_URL}/api/property/provinces`, {
+      const response = await fetch(`${API_BASE_URL}/property/provinces`, {
         method: 'GET',
         headers: {
           'Accept': 'application/json'

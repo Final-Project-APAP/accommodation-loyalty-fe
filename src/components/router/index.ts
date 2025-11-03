@@ -15,6 +15,7 @@ import CreateAccommodationBookingView from '@/components/views/accommodationbook
 import DetailAccommodationBookingView from '@/components/views/accommodationbooking/DetailAccommodationBookingView.vue'
 import UpdateAccommodationBookingView from '@/components/views/accommodationbooking/UpdateAccommodationBookingView.vue'
 import CreateAccommodationBookingFromRoomView from '../views/accommodationbooking/CreateAccommodationBookingFromRoomView.vue'
+import StatisticChartView from '../views/statistic/StatisticChartView.vue'
 
 const routes: RouteRecordRaw[] = [
   // Home/Main Route
@@ -107,6 +108,13 @@ const routes: RouteRecordRaw[] = [
     path: '/bookings/update/:id',
     name: 'UpdateBooking',
     component: UpdateAccommodationBookingView,
+    props: true
+  },
+
+  {
+    path: '/chart',
+    name: 'StatisticChart',
+    component: StatisticChartView,
     props: true
   },
 
