@@ -50,7 +50,7 @@ export const useRoomTypeStore = defineStore('roomtype', () => {
       setLoading(true)
       clearError()
 
-      const url = `${API_BASE_URL}/api/property/updateroom/${propertyId}`
+      const url = `${API_BASE_URL}/property/updateroom/${propertyId}`
       console.log('🚀 Fetching property for room type from:', url)
 
       const response = await fetch(url, {
@@ -115,8 +115,7 @@ export const useRoomTypeStore = defineStore('roomtype', () => {
       setLoading(true)
       clearError()
 
-      // ✅ Fix: Sesuai controller - POST /api/property/updateroom (no propertyId in path)
-      const url = `${API_BASE_URL}/api/property/updateroom`
+      const url = `${API_BASE_URL}/property/updateroom`
       
       // ✅ Request body sesuai AddRoomTypesToPropertyRequestDTO
       const requestBody = {

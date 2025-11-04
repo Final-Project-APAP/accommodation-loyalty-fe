@@ -212,13 +212,13 @@
                   {{ booking.roomName }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                 {{ booking.checkInDate }}
+                 {{ formatDateTime(booking.checkInDate) }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                 {{ booking.checkOutDate }}
+                 {{ formatDateTime(booking.checkOutDate) }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                 {{ booking.totalPrice }}
+                 {{ formatCurrency(booking.totalPrice) }}
                 </td>
                 <td class="px-6 py-4 whitespace-nowrap">
                   <span :class="['inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium', bookingStore.getStatusColor(booking.status)]">
@@ -292,6 +292,30 @@ const handleFilterChange = async (filters: { status?: number; search?: string })
   console.log('📋 Updated filters:', currentFilters.value)
   
   await fetchBookings(filters)
+}
+
+const formatCurrency = (amount: number): string => {
+  return new Intl.NumberFormat('id-ID', {
+    style: 'currency',
+    currency: 'IDR',
+    minimumFractionDigits: 0
+  }).format(amount)
+}
+
+const formatDateTime = (dateString: string): string => {
+  try {
+    const date = new Date(dateString)
+    return new Intl.DateTimeFormat('id-ID', {
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: true
+    }).format(date)
+  } catch {
+    return dateString
+  }
 }
 
 const handleClearFilters = async () => {

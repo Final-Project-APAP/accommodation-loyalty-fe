@@ -61,23 +61,40 @@
       </div>
     </div>
 
-    <!-- Filter Summary -->
+    <!-- Enhanced Filter Summary dengan debug info -->
     <div v-if="hasActiveFilters" class="mt-4 p-3 bg-blue-50 rounded-lg">
-      <div class="flex flex-wrap gap-2">
-        <span class="text-sm text-blue-800">Active filters:</span>
-        <span v-if="localFilters.search" class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
+      <div class="flex flex-wrap gap-2 items-center">
+        <span class="text-sm text-blue-800 font-medium">Active filters:</span>
+        
+        <!-- Search Filter Badge -->
+        <span v-if="localFilters.search.trim()" class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
           Search: {{ localFilters.search }}
-          <button @click="localFilters.search = ''" class="ml-1 text-blue-600 hover:text-blue-800">×</button>
+          <button @click="clearSearchFilter" class="ml-1 text-blue-600 hover:text-blue-800 font-bold">×</button>
         </span>
+        
+        <!-- Type Filter Badge -->
         <span v-if="localFilters.type" class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
           Type: {{ getTypeDisplayName(localFilters.type) }}
-          <button @click="localFilters.type = ''" class="ml-1 text-blue-600 hover:text-blue-800">×</button>
+          <button @click="clearTypeFilter" class="ml-1 text-blue-600 hover:text-blue-800 font-bold">×</button>
         </span>
-        <span v-if="localFilters.status" class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
+        
+        <!-- Status Filter Badge -->
+        <span v-if="localFilters.status !== ''" class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
           Status: {{ getStatusDisplayName(localFilters.status) }}
-          <button @click="localFilters.status = ''" class="ml-1 text-blue-600 hover:text-blue-800">×</button>
+          <button @click="clearStatusFilter" class="ml-1 text-blue-600 hover:text-blue-800 font-bold">×</button>
         </span>
       </div>
+
+      <!-- Debug info (hapus setelah fix) -->
+      <div class="mt-2 text-xs text-gray-500" v-if="false">
+        Debug - Status: "{{ localFilters.status }}" ({{ typeof localFilters.status }})
+        hasActiveFilters: {{ hasActiveFilters }}
+      </div>
+    </div>
+
+    <!-- Debug console log (hapus setelah fix) -->
+    <div v-if="false" class="mt-2 text-xs text-gray-400">
+      {{ JSON.stringify(localFilters, null, 2) }}
     </div>
   </div>
 </template>
@@ -139,18 +156,38 @@ watch(localFilters, (newVal) => {
 
 // Computed
 const hasActiveFilters = computed(() => {
-  return localFilters.value.search !== '' ||
-         localFilters.value.type !== '' ||
-         localFilters.value.provinceCode !== '' ||
-         localFilters.value.status !== ''
+  console.log('🔍 Checking active filters:', {
+    search: localFilters.value.search,
+    type: localFilters.value.type,
+    status: localFilters.value.status,
+    provinceCode: localFilters.value.provinceCode
+  })
+
+  const hasSearch = localFilters.value.search.trim() !== ''
+  const hasType = localFilters.value.type !== ''
+  const hasStatus = localFilters.value.status !== '' // "0" !== '' = true
+  const hasProvince = localFilters.value.provinceCode !== ''
+
+  console.log('🔍 Filter status:', {
+    hasSearch,
+    hasType,
+    hasStatus,
+    hasProvince,
+    statusValue: localFilters.value.status,
+    statusType: typeof localFilters.value.status
+  })
+
+  return hasSearch || hasType || hasStatus || hasProvince
 })
 
 // Methods
 const applyFilters = () => {
+  console.log('✅ Applying filters:', localFilters.value)
   emit('apply', { ...localFilters.value })
 }
 
 const resetFilters = () => {
+  console.log('🔄 Resetting filters')
   localFilters.value = {
     search: '',
     type: '',
@@ -162,6 +199,7 @@ const resetFilters = () => {
 }
 
 const clearFilters = () => {
+  console.log('🧹 Clearing filters')
   resetFilters()
   applyFilters()
 }
@@ -169,6 +207,22 @@ const clearFilters = () => {
 const clearProvinceFilter = () => {
   localFilters.value.provinceCode = ''
   localFilters.value.province = 0
+}
+
+// Enhanced individual filter clear methods
+const clearSearchFilter = () => {
+  localFilters.value.search = ''
+  console.log('🧹 Cleared search filter')
+}
+
+const clearTypeFilter = () => {
+  localFilters.value.type = ''
+  console.log('🧹 Cleared type filter')
+}
+
+const clearStatusFilter = () => {
+  localFilters.value.status = ''
+  console.log('🧹 Cleared status filter')
 }
 
 const getTypeDisplayName = (type: string): string => {
@@ -187,7 +241,7 @@ const getProvinceDisplayName = (code: string): string => {
 const getStatusDisplayName = (status: string): string => {
   switch (status) {
     case '1': return 'Active'
-    case '0': return 'Inactive'
+    case '0': return 'Inactive' // Pastikan ini return "Inactive"
     default: return status
   }
 }

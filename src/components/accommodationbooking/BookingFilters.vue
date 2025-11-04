@@ -106,8 +106,8 @@ const getStatusDisplayName = (status: number): string => {
     case 0: return 'Waiting for Payment'
     case 1: return 'Payment Confirmed'
     case 2: return 'Cancelled'
-    case 3: return 'Done'
-    case 4: return 'Request Refund'
+    case 3: return 'Request Refund'
+    case 4: return 'Done'
     default: return 'Unknown'
   }
 }

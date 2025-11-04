@@ -134,7 +134,6 @@ const fetchBookingDetail = async () => {
     const detail = data.data
     bookingDetail.value = detail
 
-    // ✅ Transform to UpdateAccommodationBookingDetail format sesuai backend DTO
     const updateDataObj: UpdateAccommodationBookingDetail = {
       bookingId: detail.bookingId,
       propertyId: '', // ✅ Will be populated below
@@ -147,9 +146,9 @@ const fetchBookingDetail = async () => {
       customerName: detail.customerName,
       customerEmail: detail.customerEmail,
       customerPhone: detail.customerPhone,
-      breakfast: detail.isBreakfast, // ✅ Backend uses 'isBreakfast'
-      capacity: detail.capacity || 1,
-      roomTypeCapacity: 2 // ✅ Default, will be updated when room types are fetched
+      breakfast: detail.breakfast, 
+      capacity: detail.capacity,
+      roomTypeCapacity: 2 
     }
 
     console.log('✅ Transformed update data:', updateDataObj)
