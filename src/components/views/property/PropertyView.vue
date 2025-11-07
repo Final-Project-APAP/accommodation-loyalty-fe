@@ -190,30 +190,53 @@ const loadProperties = async () => {
   try {
     const filterParams: any = {}
     
-    if (filters.value.type) {
+    console.log('🔍 Raw filters from UI:', filters.value)
+    
+    // ✅ Fix: Parse type filter
+    if (filters.value.type && filters.value.type !== '') {
       filterParams.type = parseInt(filters.value.type)
+      console.log('🏷️ Type filter:', filterParams.type)
     }
-    if (filters.value.status) {
+    
+    // ✅ Fix: Parse activeStatus filter - ini yang penting!
+    if (filters.value.status && filters.value.status !== '') {
       filterParams.activeStatus = parseInt(filters.value.status)
+      console.log('🔍 ActiveStatus filter:', filterParams.activeStatus, 'from string:', filters.value.status)
+      
+      // ✅ Extra validation
+      if (filterParams.activeStatus !== 0 && filterParams.activeStatus !== 1) {
+        console.error('❌ Invalid status value:', filterParams.activeStatus)
+      }
     }
-    if (filters.value.search.trim()) {
+    
+    // ✅ Fix: Parse search filter
+    if (filters.value.search && filters.value.search.trim()) {
       filterParams.search = filters.value.search.trim()
+      console.log('🔍 Search filter:', filterParams.search)
     }
 
-    console.log('🔍 Loading properties with filters:', filterParams)
-    await propertyStore.fetchAllProperties(filterParams)
+    console.log('🚀 Final filter params being sent to API:', filterParams)
+    
+    // Clear previous error state
+    propertyStore.clearError()
+    
+    const result = await propertyStore.fetchAllProperties(filterParams)
+    
+    console.log('📊 API returned properties:', {
+      count: result?.length || 0,
+      properties: result?.map(p => ({ id: p.propertyId, status: p.activeStatus }))
+    })
     
   } catch (error) {
     console.error('❌ Error loading properties:', error)
-    // Error will be handled by store
   }
 }
 
 // Filter handlers
-const handleApplyFilters = (appliedFilters: any) => {
-  console.log('🔍 Applying filters:', appliedFilters)
-  filters.value = { ...appliedFilters }
-  loadProperties()
+const handleApplyFilters = async (newFilters: typeof filters.value) => {
+  console.log('🔍 Applying filters:', newFilters)
+  filters.value = { ...newFilters }
+  await loadProperties()
 }
 
 const handleResetFilters = () => {

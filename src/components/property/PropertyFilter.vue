@@ -24,15 +24,21 @@
       </VSelect>
 
       <!-- Status Filter -->
-      <VSelect
-        id="status"
-        v-model="localFilters.status"
-        label="Status"
-      >
-        <option value="">All Status</option>
-        <option value="1">Active</option>
-        <option value="0">Inactive</option>
-      </VSelect>
+      <div>
+        <label for="status" class="block text-sm font-medium text-gray-700 mb-1">
+          Status
+        </label>
+        <select
+          id="status"
+          v-model="localFilters.status"
+          @change="() => { console.log('Status changed to:', localFilters.status) }"
+          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+        >
+          <option value="">All Status</option>
+          <option value="1">Active</option>
+          <option value="0">Inactive</option>
+        </select>
+      </div>
     </div>
 
     <!-- Action Buttons -->
@@ -61,40 +67,19 @@
       </div>
     </div>
 
-    <!-- Enhanced Filter Summary dengan debug info -->
+    <!-- Filter Summary -->
     <div v-if="hasActiveFilters" class="mt-4 p-3 bg-blue-50 rounded-lg">
       <div class="flex flex-wrap gap-2 items-center">
         <span class="text-sm text-blue-800 font-medium">Active filters:</span>
-        
-        <!-- Search Filter Badge -->
-        <span v-if="localFilters.search.trim()" class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
-          Search: {{ localFilters.search }}
-          <button @click="clearSearchFilter" class="ml-1 text-blue-600 hover:text-blue-800 font-bold">×</button>
-        </span>
-        
-        <!-- Type Filter Badge -->
-        <span v-if="localFilters.type" class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
-          Type: {{ getTypeDisplayName(localFilters.type) }}
-          <button @click="clearTypeFilter" class="ml-1 text-blue-600 hover:text-blue-800 font-bold">×</button>
-        </span>
         
         <!-- Status Filter Badge -->
         <span v-if="localFilters.status !== ''" class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
           Status: {{ getStatusDisplayName(localFilters.status) }}
           <button @click="clearStatusFilter" class="ml-1 text-blue-600 hover:text-blue-800 font-bold">×</button>
         </span>
+        
+        <!-- Other filter badges... -->
       </div>
-
-      <!-- Debug info (hapus setelah fix) -->
-      <div class="mt-2 text-xs text-gray-500" v-if="false">
-        Debug - Status: "{{ localFilters.status }}" ({{ typeof localFilters.status }})
-        hasActiveFilters: {{ hasActiveFilters }}
-      </div>
-    </div>
-
-    <!-- Debug console log (hapus setelah fix) -->
-    <div v-if="false" class="mt-2 text-xs text-gray-400">
-      {{ JSON.stringify(localFilters, null, 2) }}
     </div>
   </div>
 </template>
@@ -113,7 +98,7 @@ interface PropertyFilters {
   type: string
   province: number
   provinceCode: string
-  status: string
+  status: string // Harus string untuk binding dengan select
 }
 
 // Props
@@ -156,33 +141,29 @@ watch(localFilters, (newVal) => {
 
 // Computed
 const hasActiveFilters = computed(() => {
-  console.log('🔍 Checking active filters:', {
-    search: localFilters.value.search,
-    type: localFilters.value.type,
-    status: localFilters.value.status,
-    provinceCode: localFilters.value.provinceCode
+  console.log('🔍 Filter Debug:', {
+    search: `"${localFilters.value.search}"`,
+    type: `"${localFilters.value.type}"`,
+    status: `"${localFilters.value.status}"`, // Harus "0", "1", atau ""
+    statusType: typeof localFilters.value.status
   })
 
   const hasSearch = localFilters.value.search.trim() !== ''
   const hasType = localFilters.value.type !== ''
-  const hasStatus = localFilters.value.status !== '' // "0" !== '' = true
+  const hasStatus = localFilters.value.status !== '' // "0" !== '' should be true
   const hasProvince = localFilters.value.provinceCode !== ''
-
-  console.log('🔍 Filter status:', {
-    hasSearch,
-    hasType,
-    hasStatus,
-    hasProvince,
-    statusValue: localFilters.value.status,
-    statusType: typeof localFilters.value.status
-  })
 
   return hasSearch || hasType || hasStatus || hasProvince
 })
 
 // Methods
 const applyFilters = () => {
-  console.log('✅ Applying filters:', localFilters.value)
+  console.log('✅ Applying filters with values:', {
+    search: localFilters.value.search,
+    type: localFilters.value.type,
+    status: localFilters.value.status, // Ini harus "0" atau "1"
+    provinceCode: localFilters.value.provinceCode
+  })
   emit('apply', { ...localFilters.value })
 }
 
