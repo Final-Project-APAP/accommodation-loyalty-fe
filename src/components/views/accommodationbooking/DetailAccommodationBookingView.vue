@@ -28,37 +28,48 @@
       </div>
 
       <!-- Booking Details -->
-      <div v-else-if="booking" class="bg-white rounded-lg shadow-sm border border-gray-200 p-8">
-        <!-- Header with Title, Status Badge, and Action Buttons -->
+      <div v-else-if="booking" class="bg-white rounded-lg shadow-sm border border-gray-200 p-8 relative">
+        <!-- ✅ Enhanced loading overlay -->
+        <Transition
+          enter-active-class="transition-opacity duration-300"
+          leave-active-class="transition-opacity duration-300"
+          enter-from-class="opacity-0"
+          leave-to-class="opacity-0"
+        >
+          <div v-if="isRefreshing" class="absolute inset-0 bg-white bg-opacity-90 flex items-center justify-center rounded-lg z-10">
+            <div class="flex flex-col items-center">
+              <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mb-3"></div>
+              <span class="text-blue-600 font-medium">Updating booking data...</span>
+              <span class="text-blue-400 text-sm mt-1">Please wait</span>
+            </div>
+          </div>
+        </Transition>
+
+        <!-- ✅ Header with enhanced status display -->
         <div class="flex flex-col lg:flex-row lg:items-start lg:justify-between mb-8">
           <div class="flex-1">
             <h1 class="text-3xl font-bold text-blue-600 mb-4">
               Booking Details {{ booking.bookingId }}
             </h1>
             
-            <!-- Status Badge -->
-            <BookingStatusBadge :status="booking.bookingStatus" />
+            <!-- ✅ Status Badge with timestamp -->
+            <div class="flex items-center gap-4">
+              <BookingStatusBadge :status="booking.bookingStatus" />
+            </div>
           </div>
 
-          <!-- ✅ Action Buttons dengan event listeners -->
+          <!-- ✅ Action Buttons with proper loading state -->
           <div class="mt-4 lg:mt-0 lg:ml-6">
             <BookingActionButtons
               :booking-status="booking.bookingStatus"
               :booking-id="booking.bookingId"
+              :refund="booking.refund"
               :loading="isRefreshing"
               @payment-success="handlePaymentSuccess"
               @cancel-success="handleCancelSuccess"
               @refund-success="handleRefundSuccess"
               @action-completed="handleActionCompleted"
             />
-          </div>
-        </div>
-
-        <!-- ✅ Loading overlay saat data sedang di-refresh -->
-        <div v-if="isRefreshing" class="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center rounded-lg">
-          <div class="flex items-center">
-            <div class="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600"></div>
-            <span class="ml-3 text-blue-600 font-medium">Updating...</span>
           </div>
         </div>
 
@@ -183,6 +194,7 @@ import { useAccommodationBookingStore } from '@/components/stores/accommodationb
 import BookingActionButtons from '@/components/accommodationbooking/BookingActionButtons.vue'
 import BookingStatusBadge from '@/components/accommodationbooking/BookingStatusBadge.vue'
 import type { AccommodationBookingDetailResponse } from '@/components/interfaces/accommodationbooking.interface'
+import { toast } from 'vue-sonner' // ✅ Import vue-sonner langsung
 
 // Router & Route
 const route = useRoute()
@@ -226,20 +238,38 @@ const refreshBookingData = async () => {
     console.log('🔄 Refreshing booking data after action...')
     
     const bookingId = route.params.id as string
-    if (!bookingId) return
+    if (!bookingId) {
+      console.error('❌ No booking ID found in route')
+      return
+    }
 
-    // ✅ Fetch fresh data without showing main loading state
+    // ✅ Clear any previous errors
+    bookingStore.clearError()
+
+    // ✅ Fetch fresh data from API
     const result = await bookingStore.fetchBookingById(bookingId)
-    booking.value = result
     
-    console.log('✅ Booking data refreshed:', {
-      bookingId: result.bookingId,
-      newStatus: result.bookingStatus,
-      updatedAt: result.updatedAt
-    })
+    if (result) {
+      booking.value = result
+      
+      console.log('✅ Booking data refreshed successfully:', {
+        bookingId: result.bookingId,
+        oldStatus: booking.value?.bookingStatus,
+        newStatus: result.bookingStatus,
+        refund: result.refund,
+        extraPay: result.extraPay,
+        updatedAt: result.updatedAt
+      })
+      
+      // ✅ Optional: Show success toast
+      // toast.success('Booking data updated!')
+    } else {
+      console.error('❌ No data returned from fetchBookingById')
+    }
     
   } catch (error) {
     console.error('❌ Failed to refresh booking data:', error)
+    toast.error('Failed to refresh booking data')
   } finally {
     isRefreshing.value = false
   }
@@ -256,21 +286,40 @@ const goBack = () => {
 // ✅ Event Handlers untuk action success
 const handlePaymentSuccess = async () => {
   console.log('🎉 Payment successful - refreshing data...')
+  
+  // ✅ Show immediate feedback
+  toast.success('Payment processed! Updating booking data...')
+  
   await refreshBookingData()
+  
+  // ✅ Optional: Additional success message after refresh
+  console.log('✅ Payment flow completed')
 }
 
 const handleCancelSuccess = async () => {
   console.log('🎉 Cancellation successful - refreshing data...')
+  
+  // ✅ Show immediate feedback
+  toast.success('Booking cancelled! Updating data...')
+  
   await refreshBookingData()
+  
+  console.log('✅ Cancellation flow completed')
 }
 
 const handleRefundSuccess = async () => {
   console.log('🎉 Refund successful - refreshing data...')
+  
+  // ✅ Show immediate feedback
+  toast.success('Refund processed! Updating data...')
+  
   await refreshBookingData()
+  
+  console.log('✅ Refund flow completed')
 }
 
 const handleActionCompleted = async () => {
-  console.log('🎉 Action completed - refreshing data...')
+  console.log('🎉 Generic action completed - refreshing data...')
   await refreshBookingData()
 }
 

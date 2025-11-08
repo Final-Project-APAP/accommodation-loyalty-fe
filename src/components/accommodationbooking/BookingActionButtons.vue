@@ -251,7 +251,7 @@
                 </svg>
               </div>
               <div class="ml-4">
-                <p class="text-gray-700">Refund amount: <span class="font-semibold text-blue-600">Rp 900,000.00</span></p>
+                <p class="text-gray-700">Refund amount: <span class="font-semibold text-blue-600">{{ refundAmount }}</span></p>
               </div>
             </div>
           </div>
@@ -296,6 +296,7 @@ import { toast } from 'vue-sonner'
 interface Props {
   bookingId: string
   bookingStatus: number
+  refund? : number
   loading?: boolean
 }
 
@@ -345,6 +346,17 @@ const handleUpdate = () => {
   console.log('🔄 Navigating to update booking:', props.bookingId)
   router.push(`/bookings/update/${props.bookingId}`)
 }
+
+const refundAmount = computed(() => {
+  if (props.refund && props.refund > 0) {
+    return new Intl.NumberFormat('id-ID', {
+      style: 'currency',
+      currency: 'IDR',
+      minimumFractionDigits: 0
+    }).format(props.refund)
+  }
+  return 'Rp 0'
+})
 
 // ✅ Updated Confirm Payment Handler
 const confirmPayment = async () => {
