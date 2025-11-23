@@ -1,6 +1,6 @@
 import type { BaseResponseDTO } from '@/components/interfaces/common.response.interface'
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080'
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api'
 
 export interface DashboardStats {
   totalBookings: number
@@ -11,7 +11,7 @@ export class MainService {
   private readonly baseURL: string
 
   constructor() {
-    this.baseURL = `${API_BASE_URL}/api`
+    this.baseURL = `${API_BASE_URL}`
   }
 
   async getDashboardStats(): Promise<DashboardStats> {
