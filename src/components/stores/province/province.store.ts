@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
+import { getAuthHeaders } from '@/components/utils/auth'  // ✅ ADD
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api'
 
@@ -68,11 +69,12 @@ export const useProvinceStore = defineStore('province', () => {
 
       console.log('🚀 Fetching provinces from backend:', `${API_BASE_URL}/property/provinces`)
 
+      // ✅ ADD: Get auth headers
+      const headers = getAuthHeaders()
+
       const response = await fetch(`${API_BASE_URL}/property/provinces`, {
         method: 'GET',
-        headers: {
-          'Accept': 'application/json'
-        }
+        headers  // ✅ USE auth headers
       })
 
       console.log('📡 Response status:', response.status)

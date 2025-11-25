@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import { toast } from 'vue-sonner' // ✅ Import vue-sonner
+import { toast } from 'vue-sonner'
+import { getAuthHeaders } from '@/components/utils/auth'  // ✅ ADD
 import type { 
   PropertyResponse, 
   PropertyDetailResponse,
@@ -41,6 +42,7 @@ export const usePropertyStore = defineStore('property', () => {
     error.value = message
   }
 
+  // ✅ Fetch all properties
   const fetchAllProperties = async (filters?: {
     type?: number
     activeStatus?: number
@@ -69,11 +71,12 @@ export const usePropertyStore = defineStore('property', () => {
 
       console.log('🚀 Fetching properties from:', url)
 
+      // ✅ ADD: Get auth headers
+      const headers = getAuthHeaders()
+
       const response = await fetch(url, {
         method: 'GET',
-        headers: {
-          'Content-Type': 'application/json'
-        }
+        headers  // ✅ USE auth headers
       })
 
       console.log('📡 Response status:', response.status)
@@ -133,6 +136,7 @@ export const usePropertyStore = defineStore('property', () => {
     }
   }
 
+  // ✅ Fetch property by ID
   const fetchPropertyById = async (id: string, checkInDate?: string, checkOutDate?: string) => {
     try {
       setLoading(true)
@@ -142,11 +146,9 @@ export const usePropertyStore = defineStore('property', () => {
       const params = new URLSearchParams()
 
       if (checkInDate && checkInDate.trim()) {
-        console.log('🗓️ Adding checkInDate:', checkInDate)
         params.append('checkInDate', checkInDate.trim())
       }
       if (checkOutDate && checkOutDate.trim()) {
-        console.log('🗓️ Adding checkOutDate:', checkOutDate)
         params.append('checkOutDate', checkOutDate.trim())
       }
 
@@ -155,14 +157,13 @@ export const usePropertyStore = defineStore('property', () => {
       }
 
       console.log('🚀 Fetching property detail from:', url)
-      console.log('📅 Query params:', params.toString())
+
+      // ✅ ADD: Get auth headers
+      const headers = getAuthHeaders()
 
       const response = await fetch(url, {
         method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        }
+        headers  // ✅ USE auth headers
       })
 
       console.log('📡 Response status:', response.status)
@@ -308,6 +309,7 @@ export const usePropertyStore = defineStore('property', () => {
     }
   }
 
+  // ✅ Create property
   const createProperty = async (propertyData: CreatePropertyRequest) => {
     try {
       setLoading(true)
@@ -315,13 +317,13 @@ export const usePropertyStore = defineStore('property', () => {
 
       const url = `${API_BASE_URL}/property/create`
       console.log('🚀 Creating property at:', url)
-      console.log('📤 Request data:', propertyData)
+
+      // ✅ ADD: Get auth headers
+      const headers = getAuthHeaders()
 
       const response = await fetch(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        headers,  // ✅ USE auth headers
         body: JSON.stringify(propertyData)
       })
 
@@ -445,6 +447,7 @@ export const usePropertyStore = defineStore('property', () => {
     }
   }
 
+  // ✅ Update property
   const updatePropertyWithRoomTypes = async (propertyData: UpdatePropertyRequest) => {
     try {
       setLoading(true)
@@ -452,13 +455,13 @@ export const usePropertyStore = defineStore('property', () => {
 
       const url = `${API_BASE_URL}/property/update`
       console.log('🚀 Updating property at:', url)
-      console.log('📤 Request data:', propertyData)
+
+      // ✅ ADD: Get auth headers
+      const headers = getAuthHeaders()
 
       const response = await fetch(url, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        headers,  // ✅ USE auth headers
         body: JSON.stringify(propertyData)
       })
 
@@ -516,6 +519,7 @@ export const usePropertyStore = defineStore('property', () => {
     }
   }
 
+  // ✅ Delete property
   const deleteProperty = async (id: string) => {
     try {
       setLoading(true)
@@ -528,11 +532,12 @@ export const usePropertyStore = defineStore('property', () => {
       const url = `${API_BASE_URL}/property/delete/${id}`
       console.log('🚀 Deleting property at:', url)
 
+      // ✅ ADD: Get auth headers
+      const headers = getAuthHeaders()
+
       const response = await fetch(url, {
         method: 'DELETE',
-        headers: {
-          'Content-Type': 'application/json'
-        }
+        headers  // ✅ USE auth headers
       })
 
       if (!response.ok) {

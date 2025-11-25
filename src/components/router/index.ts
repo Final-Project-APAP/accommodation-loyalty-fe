@@ -1,5 +1,6 @@
 import { createRouter, createWebHistory } from 'vue-router'
 import type { RouteRecordRaw } from 'vue-router'
+import { useAuthStore } from '@/components/stores/auth.store'
 
 // Property Views
 import PropertyView from '@/components/views/property/PropertyView.vue'
@@ -17,127 +18,167 @@ import UpdateAccommodationBookingView from '@/components/views/accommodationbook
 import CreateAccommodationBookingFromRoomView from '../views/accommodationbooking/CreateAccommodationBookingFromRoomView.vue'
 import StatisticChartView from '../views/statistic/StatisticChartView.vue'
 
+// ✅ Review Views
+import ReviewPropertyView from '@/components/views/review/ReviewPropertyView.vue'
+import ReviewCustomerView from '@/components/views/review/ReviewCustomerView.vue'
+import ReviewDetailsView from '@/components/views/review/ReviewDetailsView.vue'
+import CreateReviewView from '@/components/views/review/CreateReviewView.vue'
+
+import LoginView from '@/components/views/auth/LoginView.vue'
+import AccesDeniedView from '../views/error/AccesDeniedView.vue'
+
 const routes: RouteRecordRaw[] = [
   // Home/Main Route
+{
+    path: '/login',
+    name: 'Login',
+    component: LoginView,
+    meta: { requiresAuth: false, public: true }
+  },
   {
     path: '/',
     name: 'Home',
-    component: HomeView
+    component: HomeView,
+    meta: { requiresAuth: false }
   },
 
-  // ==================== PROPERTY ROUTES ====================
-  // GET /api/property - Read all properties
+  // =====================================================
+  // ✅ PROPERTY ROUTES - Backend: ACCOMMODATION_OWNER, SUPERADMIN
+  // =====================================================
   {
     path: '/property',
     name: 'PropertyList',
-    component: PropertyView
+    component: PropertyView,
+    // ✅ Backend: hasAnyRole("ACCOMMODATION_OWNER", "SUPERADMIN", "CUSTOMER")
+    meta: { requiresAuth: true, role: ['ACCOMMODATION_OWNER', 'SUPERADMIN', 'CUSTOMER'] }
   },
-
-  // GET /api/property/create - Show create form (tidak ada endpoint ini di backend)
   {
     path: '/property/create',
     name: 'CreateProperty',
-    component: CreatePropertyView
+    component: CreatePropertyView,
+    // ✅ Backend: hasAnyRole("ACCOMMODATION_OWNER", "SUPERADMIN")
+    meta: { requiresAuth: true, role: ['ACCOMMODATION_OWNER', 'SUPERADMIN'] }
   },
-
-  // POST /api/property/create - Create property (handled in CreatePropertyView)
-
-  // GET /api/property/{id} - Read property detail
   {
     path: '/property/:id',
     name: 'PropertyDetail',
     component: DetailPropertyView,
-    props: true
+    // ✅ Backend: hasAnyRole("ACCOMMODATION_OWNER", "SUPERADMIN", "CUSTOMER")
+    meta: { requiresAuth: true, role: ['ACCOMMODATION_OWNER', 'SUPERADMIN', 'CUSTOMER'] }
   },
-
-  // GET /api/property/update/{id} - Show update form
   {
     path: '/property/update/:id',
     name: 'UpdateProperty',
     component: UpdatePropertyView,
-    props: true
+    // ✅ Backend: hasAnyRole("ACCOMMODATION_OWNER", "SUPERADMIN")
+    meta: { requiresAuth: true, role: ['ACCOMMODATION_OWNER', 'SUPERADMIN'] }
   },
-
-  // PUT /api/property/update - Update property (handled in UpdatePropertyView)
-
-  // GET /api/property/updateroom/{propertyId} - Show add room type form
   {
     path: '/property/updateroom/:propertyId',
     name: 'AddRoomType',
     component: AddRoomTypeView,
-    props: true
+    // ✅ Backend: hasAnyRole("ACCOMMODATION_OWNER", "SUPERADMIN")
+    meta: { requiresAuth: true, role: ['ACCOMMODATION_OWNER', 'SUPERADMIN'] }
   },
 
-  // POST /api/property/updateroom - Add room types (handled in AddRoomTypeView)
-
-  // ==================== ACCOMMODATION BOOKING ROUTES ====================
-  // GET /api/bookings - Read all bookings
+  // =====================================================
+  // ✅ BOOKING ROUTES - Backend: CUSTOMER (create/update), All (GET)
+  // =====================================================
   {
     path: '/bookings',
     name: 'BookingList',
-    component: AccommodationBookingView
+    component: AccommodationBookingView,
+    // ✅ Backend: hasAnyRole("ACCOMMODATION_OWNER", "SUPERADMIN", "CUSTOMER")
+    meta: { requiresAuth: true, role: ['ACCOMMODATION_OWNER', 'SUPERADMIN', 'CUSTOMER'] }
   },
-
-  // GET /api/bookings/create - Show create booking form
   {
     path: '/bookings/create',
     name: 'CreateBooking',
-    component: CreateAccommodationBookingView
+    component: CreateAccommodationBookingView,
+    // ✅ Backend: hasRole("CUSTOMER")
+    meta: { requiresAuth: true, role: ['CUSTOMER'] }
   },
-
-  // POST /api/bookings/create - Create booking (handled in CreateAccommodationBookingView)
-
-  // GET /api/bookings/create/{id} - Show create booking form with room detail
   {
     path: '/bookings/create/:id',
     name: 'CreateBookingFromRoom',
     component: CreateAccommodationBookingFromRoomView,
-    props: true
+    // ✅ Backend: hasRole("CUSTOMER")
+    meta: { requiresAuth: true, role: ['CUSTOMER'] }
   },
-
-  // GET /api/bookings/{id} - Read booking detail
   {
     path: '/bookings/:id',
     name: 'BookingDetail',
     component: DetailAccommodationBookingView,
-    props: true
+    // ✅ Backend: hasAnyRole("ACCOMMODATION_OWNER", "SUPERADMIN", "CUSTOMER")
+    meta: { requiresAuth: true, role: ['ACCOMMODATION_OWNER', 'SUPERADMIN', 'CUSTOMER'] }
   },
-
-  // GET /api/bookings/update/{id} - Show update booking form
   {
     path: '/bookings/update/:id',
     name: 'UpdateBooking',
     component: UpdateAccommodationBookingView,
-    props: true
+    // ✅ Backend: hasRole("CUSTOMER")
+    meta: { requiresAuth: true, role: ['CUSTOMER'] }
   },
 
+  // =====================================================
+  // ✅ REVIEW ROUTES - Backend: CUSTOMER (create), All (GET)
+  // =====================================================
+  {
+    path: '/reviews/create',
+    name: 'CreateReview',
+    component: CreateReviewView,
+    // ✅ Backend: hasRole("CUSTOMER")
+    meta: { requiresAuth: true, role: ['CUSTOMER'] }
+  },
+  {
+    path: '/reviews/property',
+    name: 'ReviewProperty',
+    component: ReviewPropertyView,
+    // ✅ Backend: hasAnyRole("ACCOMMODATION_OWNER", "SUPERADMIN", "CUSTOMER")
+    meta: { requiresAuth: true, role: ['ACCOMMODATION_OWNER', 'SUPERADMIN', 'CUSTOMER'] }
+  },
+  {
+    path: '/reviews/customer',
+    name: 'ReviewCustomer',
+    component: ReviewCustomerView,
+    // ✅ Backend: hasAnyRole("ACCOMMODATION_OWNER", "SUPERADMIN", "CUSTOMER")
+    meta: { requiresAuth: true, role: ['ACCOMMODATION_OWNER', 'SUPERADMIN', 'CUSTOMER'] }
+  },
+  {
+    path: '/reviews/:reviewId',
+    name: 'ReviewDetails',
+    component: ReviewDetailsView,
+    // ✅ Backend: hasAnyRole("ACCOMMODATION_OWNER", "SUPERADMIN", "CUSTOMER")
+    meta: { requiresAuth: true, role: ['ACCOMMODATION_OWNER', 'SUPERADMIN', 'CUSTOMER'] }
+  },
+
+  // =====================================================
+  // ✅ STATISTICS ROUTES - Backend: ACCOMMODATION_OWNER, SUPERADMIN
+  // =====================================================
   {
     path: '/chart',
     name: 'StatisticChart',
     component: StatisticChartView,
-    props: true
+    // ✅ Backend: ACCOMMODATION_OWNER, SUPERADMIN only (tidak di WebSecurityConfig, tapi logical)
+    meta: { requiresAuth: true, role: ['ACCOMMODATION_OWNER', 'SUPERADMIN'] }
   },
 
-  // PUT /api/bookings/update - Update booking (handled in UpdateAccommodationBookingView)
+  // =====================================================
+  // ✅ LOYALTY ROUTES (jika ada)
+  // =====================================================
+  // GET: /api/loyalty/purchased-coupons/** -> CUSTOMER
+  // GET: /api/loyalty/points/** -> CUSTOMER
+  // POST: /api/loyalty/coupons/create -> SUPERADMIN
+  // POST: /api/loyalty/coupons/update -> SUPERADMIN
+  // POST: /api/loyalty/coupons/purchase -> CUSTOMER
+  // GET: /api/loyalty/coupons -> CUSTOMER, SUPERADMIN
 
-  // ==================== ADDITIONAL BOOKING ENDPOINTS ====================
-  // GET /api/bookings/roomtypes/{propertyId} - Get room types by property (API call only)
-  // GET /api/bookings/rooms/{roomTypeId} - Get available rooms (API call only)
-
-  // ==================== STATUS ACTIONS (API calls only) ====================
-  // POST /api/bookings/status/pay - Pay booking
-  // POST /api/bookings/status/cancel - Cancel booking  
-  // POST /api/bookings/status/refund - Refund booking
-  // POST /api/bookings/admin/process-status - Manual trigger for status processing
-
-  // ==================== MAINTENANCE ROUTES ====================
-  // POST /api/property/maintenance/add - Add room maintenance (API call only)
-
-  // ==================== 404 ROUTE ====================
+  // 404
   {
     path: '/:pathMatch(.*)*',
     name: 'NotFound',
-    redirect: '/property'
+    component: AccesDeniedView,
+    meta: { requiresAuth: false }
   }
 ]
 
@@ -148,7 +189,44 @@ const router = createRouter({
 
 // Navigation Guards
 router.beforeEach((to, from, next) => {
-  // Add authentication checks here if needed
+  const authStore = useAuthStore()
+  
+  const requiresAuth = to.meta.requiresAuth as boolean
+  const requiredRoles = to.meta.role as string[] | undefined
+  
+  console.log(`   Requires Auth: ${requiresAuth}`)
+  console.log(`   Required Roles: ${requiredRoles?.join(', ') || 'any'}`)
+  console.log(`   User Role: ${authStore.user?.role || 'not logged in'}`)
+  
+  // 1. Jika route memerlukan auth tapi belum login
+  if (requiresAuth && !authStore.isAuthenticated) {
+    console.warn('⚠️ Access denied: Not authenticated')
+    return next({
+      name: 'Login',
+      query: { redirect: to.fullPath }
+    })
+  }
+  
+  // 2. Jika ada role requirement dan sudah login
+  if (requiredRoles && authStore.isAuthenticated) {
+    const userRole = authStore.user?.role
+    
+    if (!requiredRoles.includes(userRole as string)) {
+      console.warn(`⚠️ Access denied: Required roles [${requiredRoles.join(', ')}], but user role is ${userRole}`)
+      return next({
+        name: 'AccessDenied',
+        query: { attempted: to.fullPath, requiredRoles: requiredRoles.join(',') }
+      })
+    }
+  }
+  
+  // 3. Jika sudah login tapi akses public routes
+  if (authStore.isAuthenticated && to.meta.public) {
+    console.log('ℹ️ Already authenticated, redirecting to home')
+    return next({ name: 'Home' })
+  }
+  
+  console.log('✅ Access granted')
   next()
 })
 

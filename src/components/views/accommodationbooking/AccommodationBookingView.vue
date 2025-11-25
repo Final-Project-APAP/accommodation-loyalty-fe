@@ -2,7 +2,7 @@
   <div class="min-h-screen bg-gray-50">
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-      <div class="flex justify-between items-center mb-6">
+      <div v-if="isCustomer" class="flex justify-between items-center mb-6">
         <RouterLink to="/bookings/create">
           <button class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center">
             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -156,7 +156,7 @@
               </svg>
               Clear Filters
             </button>
-            <RouterLink to="/bookings/create">
+            <RouterLink v-if="isCustomer" to="/bookings/create">
               <button class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors inline-flex items-center justify-center">
                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
@@ -169,11 +169,16 @@
         
         <!-- ✅ No bookings exist at all -->
         <div v-else>
-          <h3 class="text-xl font-semibold text-gray-900 mb-3">No Bookings Yet</h3>
+          <h3 class="text-xl font-semibold text-gray-900 mb-3">
+            {{ isCustomer ? 'No Bookings Yet' : 'View Bookings' }}
+          </h3>
           <p class="text-gray-600 mb-6 max-w-md mx-auto">
-            Get started by creating your first booking. Manage reservations for your properties easily.
+            {{ isCustomer 
+              ? 'Get started by creating your first booking. Browse available accommodations and reserve your stay.'
+              : 'View all customer bookings and manage reservations.' 
+            }}
           </p>
-          <RouterLink to="/bookings/create">
+          <RouterLink v-if="isCustomer" to="/bookings/create">
             <button class="px-8 py-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors inline-flex items-center justify-center text-lg font-medium">
               <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
@@ -247,14 +252,22 @@
 <script setup lang="ts">
 import { ref, onMounted, computed } from 'vue'
 import { RouterLink } from 'vue-router'
+import { useAuthStore } from '@/components/stores/auth.store'
 import { useAccommodationBookingStore } from '@/components/stores/accommodationbooking/accommodationbooking.store'
 import BookingFilters from '@/components/accommodationbooking/BookingFilters.vue'
 
 // Store
+const authStore = useAuthStore()
 const bookingStore = useAccommodationBookingStore()
 
 // State
 const currentFilters = ref<{ status?: number; search?: string }>({})
+
+// ✅ Check if user is customer
+const isCustomer = computed(() => {
+  console.log('🔍 Checking role:', authStore.user?.role)
+  return authStore.isAuthenticated && authStore.user?.role === 'CUSTOMER'
+})
 
 // ✅ Computed properties for better state management
 const isEmptyState = computed(() => {
@@ -280,7 +293,6 @@ const fetchBookings = async (filters?: { status?: number; search?: string }) => 
     return result
   } catch (error) {
     console.error('❌ Failed to fetch bookings:', error)
-    // Error toast will be shown by store, no need to re-throw
   }
 }
 
@@ -337,6 +349,7 @@ const retryFetch = async () => {
 // Lifecycle
 onMounted(async () => {
   console.log('🚀 AccommodationBookingView mounted')
+  console.log('👤 User role:', authStore.user?.role)
   await fetchBookings()
 })
 </script>

@@ -1,9 +1,56 @@
 <script setup lang="ts">
-import { RouterLink, useRoute } from 'vue-router'
+import { RouterLink, useRoute, useRouter } from 'vue-router'
+import { onMounted } from 'vue'
+import { useAuthStore } from '@/components/stores/auth.store'
 
 const route = useRoute()
+const router = useRouter()
+const authStore = useAuthStore()
 
-const getLinkClass = (path: string) => route.path === path ? 'text-pink-600' : 'text-black hover:text-pink-600'
+const PROFILE_URL = import.meta.env.VITE_PROFILE_URL
+const SELF_URL = import.meta.env.VITE_SELF_URL
+
+onMounted(() => {
+  authStore.initializeAuth()
+})
+
+// ✅ Helper: Check jika user punya role tertentu
+const hasRole = (roles: string[]): boolean => {
+  if (!authStore.user) return false
+  return roles.includes(authStore.user.role)
+}
+
+// ✅ Helper: Check jika accommodation owner
+const isAccommodationOwner = (): boolean => {
+  return hasRole(['ACCOMMODATION_OWNER', 'SUPERADMIN'])
+}
+
+// ✅ Helper: Check jika customer
+const isCustomer = (): boolean => {
+  return hasRole(['CUSTOMER'])
+}
+
+window.addEventListener('message', (event) => {
+  if (event.data.type === 'LOGIN_SUCCESS') {
+    const { token, user } = event.data.data
+    
+    // Simpan di localStorage service ini
+    localStorage.setItem('token', token)
+    localStorage.setItem('user', JSON.stringify(user))
+    
+    // Redirect atau update UI
+    window.location.href = '/'
+  }
+})
+
+const goToLogin = () => {
+  window.location.href = `${PROFILE_URL}?redirect=${encodeURIComponent(SELF_URL)}`
+}
+
+const logout = () => {
+  authStore.logout()
+  router.push('/')
+}
 </script>
 
 <template>
@@ -22,45 +69,90 @@ const getLinkClass = (path: string) => route.path === path ? 'text-pink-600' : '
         </div>
         
         <!-- Right side - Navigation -->
-        <nav class="flex space-x-8">
+        <nav class="flex items-center space-x-8">
+          <!-- Property (ACCOMMODATION_OWNER, SUPERADMIN, CUSTOMER) -->
           <RouterLink 
+            v-if="authStore.isAuthenticated && hasRole(['ACCOMMODATION_OWNER', 'SUPERADMIN', 'CUSTOMER'])"
             to="/property" 
-            class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors relative"
+            class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors"
             :class="{ 'text-blue-600': route.path.startsWith('/property') }"
           >
-            Property
-            <!-- ✅ Active indicator -->
-            <span 
-              v-if="route.path.startsWith('/property')"
-              class="absolute -bottom-4 left-0 right-0 h-0.5 bg-blue-600"
-            ></span>
+            <i class="fas fa-building mr-2"></i>Property
           </RouterLink>
           
+          <!-- Bookings (ACCOMMODATION_OWNER, SUPERADMIN, CUSTOMER) -->
           <RouterLink 
+            v-if="authStore.isAuthenticated && hasRole(['ACCOMMODATION_OWNER', 'SUPERADMIN', 'CUSTOMER'])"
             to="/bookings" 
-            class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors relative"
+            class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors"
             :class="{ 'text-blue-600': route.path.startsWith('/bookings') }"
           >
-            Bookings
-            <span 
-              v-if="route.path.startsWith('/bookings')"
-              class="absolute -bottom-4 left-0 right-0 h-0.5 bg-blue-600"
-            ></span>
+            <i class="fas fa-calendar-check mr-2"></i>Bookings
           </RouterLink>
           
+          <!-- Statistics (ACCOMMODATION_OWNER, SUPERADMIN only) -->
           <RouterLink 
+            v-if="authStore.isAuthenticated && isAccommodationOwner()"
             to="/chart" 
-            class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors relative"
+            class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors"
             :class="{ 'text-blue-600': route.path === '/chart' }"
           >
-            Statistics
-            <span 
-              v-if="route.path === '/chart'"
-              class="absolute -bottom-4 left-0 right-0 h-0.5 bg-blue-600"
-            ></span>
+            <i class="fas fa-chart-bar mr-2"></i>Statistics
           </RouterLink>
+
+          <!-- Your Reviews (CUSTOMER only) -->
+          <RouterLink 
+            v-if="authStore.isAuthenticated && isCustomer()"
+            to="/reviews/customer" 
+            class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors"
+            :class="{ 'text-blue-600': route.path === '/reviews/customer' }"
+            title="Your Reviews"
+          >
+            <i class="fas fa-bookmark mr-2"></i>My Reviews
+          </RouterLink>
+
+          <!-- Auth Section -->
+          <div class="flex items-center space-x-3 ml-4 pl-4 border-l border-gray-200">
+            <!-- Not authenticated -->
+            <template v-if="!authStore.isAuthenticated">
+              <button 
+                @click="goToLogin"
+                class="px-4 py-2 rounded bg-blue-600 text-white hover:bg-blue-700 transition-colors font-medium text-sm"
+              >
+                <i class="fas fa-sign-in-alt mr-2"></i> Login
+              </button>
+            </template>
+
+            <!-- Authenticated -->
+            <template v-else>
+              <div class="flex items-center space-x-3">
+                <!-- User Info -->
+                <div class="text-right hidden sm:block">
+                  <p class="text-sm font-medium text-gray-900">
+                    {{ authStore.user?.name || authStore.user?.email }}
+                  </p>
+                  <p class="text-xs text-gray-500 capitalize">
+                    {{ authStore.user?.role?.replace(/_/g, ' ') || 'User' }}
+                  </p>
+                </div>
+
+                <!-- Logout Button -->
+                <button 
+                  @click="logout"
+                  class="px-3 py-2 rounded bg-red-600 text-white hover:bg-red-700 transition-colors text-sm"
+                  title="Logout"
+                >
+                  <i class="fas fa-sign-out-alt"></i>
+                </button>
+              </div>
+            </template>
+          </div>
         </nav>
       </div>
     </div>
   </header>
 </template>
+
+<style scoped>
+/* ... existing styles ... */
+</style>

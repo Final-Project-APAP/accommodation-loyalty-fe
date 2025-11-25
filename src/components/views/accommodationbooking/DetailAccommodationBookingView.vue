@@ -59,7 +59,27 @@
           </div>
 
           <!-- ✅ Action Buttons with proper loading state -->
-          <div class="mt-4 lg:mt-0 lg:ml-6">
+          <div class="mt-4 lg:mt-0 lg:ml-6 flex flex-col gap-3">
+            <!-- ✅ ADD: Give Review Button -->
+            <router-link
+              v-if="canGiveReview"
+              :to="{ name: 'CreateReview', query: { bookingId: booking.bookingId } }"
+              class="px-4 py-2 bg-amber-600 text-white rounded-lg hover:bg-amber-700 transition-colors font-medium text-sm flex items-center justify-center gap-2 whitespace-nowrap"
+            >
+              <i class="fas fa-star"></i> Give Review
+            </router-link>
+
+            <!-- ✅ Tooltip jika tidak bisa give review -->
+            <div
+              v-else-if="booking.bookingStatus === 1 && !isCheckoutPassed"
+              class="text-xs text-gray-500 text-center px-2"
+              :title="`Available after checkout on ${formatDate(booking.checkOutDate)}`"
+            >
+              <i class="fas fa-info-circle mr-1"></i>
+              Review available after checkout
+            </div>
+
+            <!-- Other Action Buttons -->
             <BookingActionButtons
               :booking-status="booking.bookingStatus"
               :booking-id="booking.bookingId"
@@ -194,7 +214,7 @@ import { useAccommodationBookingStore } from '@/components/stores/accommodationb
 import BookingActionButtons from '@/components/accommodationbooking/BookingActionButtons.vue'
 import BookingStatusBadge from '@/components/accommodationbooking/BookingStatusBadge.vue'
 import type { AccommodationBookingDetailResponse } from '@/components/interfaces/accommodationbooking.interface'
-import { toast } from 'vue-sonner' // ✅ Import vue-sonner langsung
+import { toast } from 'vue-sonner'
 
 // Router & Route
 const route = useRoute()
@@ -205,10 +225,43 @@ const bookingStore = useAccommodationBookingStore()
 
 // State
 const booking = ref<AccommodationBookingDetailResponse | null>(null)
-const isRefreshing = ref(false) // ✅ Separate loading state untuk refresh
+const isRefreshing = ref(false)
 
 // ✅ Computed untuk loading states
 const isLoading = computed(() => bookingStore.loading && !isRefreshing.value)
+
+// ✅ ADD: Check if checkout date has passed
+const isCheckoutPassed = computed(() => {
+  if (!booking.value) return false
+  
+  const checkoutDate = new Date(booking.value.checkOutDate)
+  const today = new Date()
+  
+  // Set time to start of day untuk comparison yang akurat
+  today.setHours(0, 0, 0, 0)
+  checkoutDate.setHours(0, 0, 0, 0)
+  
+  return checkoutDate < today
+})
+
+// ✅ ADD: Check if user can give review
+// Status harus 1 (CONFIRMED) dan checkout date sudah lewat
+const canGiveReview = computed(() => {
+  if (!booking.value) return false
+  
+  const isStatus1 = booking.value.bookingStatus === 1
+  const hasCheckoutPassed = isCheckoutPassed.value
+  
+  console.log('🔍 Review eligibility check:', {
+    bookingStatus: booking.value.bookingStatus,
+    isStatus1,
+    checkoutDate: booking.value.checkOutDate,
+    isCheckoutPassed: hasCheckoutPassed,
+    canReview: isStatus1 && hasCheckoutPassed
+  })
+  
+  return isStatus1 && hasCheckoutPassed
+})
 
 // Methods
 const fetchBookingDetails = async () => {
@@ -224,7 +277,8 @@ const fetchBookingDetails = async () => {
     console.log('📊 Booking loaded:', {
       bookingId: result.bookingId,
       status: result.bookingStatus,
-      statusType: typeof result.bookingStatus
+      checkoutDate: result.checkOutDate,
+      canReview: canGiveReview.value
     })
   } catch (error) {
     console.error('Failed to fetch booking details:', error)
@@ -243,10 +297,10 @@ const refreshBookingData = async () => {
       return
     }
 
-    // ✅ Clear any previous errors
+    // Clear any previous errors
     bookingStore.clearError()
 
-    // ✅ Fetch fresh data from API
+    // Fetch fresh data from API
     const result = await bookingStore.fetchBookingById(bookingId)
     
     if (result) {
@@ -254,15 +308,11 @@ const refreshBookingData = async () => {
       
       console.log('✅ Booking data refreshed successfully:', {
         bookingId: result.bookingId,
-        oldStatus: booking.value?.bookingStatus,
         newStatus: result.bookingStatus,
         refund: result.refund,
         extraPay: result.extraPay,
         updatedAt: result.updatedAt
       })
-      
-      // ✅ Optional: Show success toast
-      // toast.success('Booking data updated!')
     } else {
       console.error('❌ No data returned from fetchBookingById')
     }
@@ -286,35 +336,22 @@ const goBack = () => {
 // ✅ Event Handlers untuk action success
 const handlePaymentSuccess = async () => {
   console.log('🎉 Payment successful - refreshing data...')
-  
-  // ✅ Show immediate feedback
   toast.success('Payment processed! Updating booking data...')
-  
   await refreshBookingData()
-  
-  // ✅ Optional: Additional success message after refresh
   console.log('✅ Payment flow completed')
 }
 
 const handleCancelSuccess = async () => {
   console.log('🎉 Cancellation successful - refreshing data...')
-  
-  // ✅ Show immediate feedback
   toast.success('Booking cancelled! Updating data...')
-  
   await refreshBookingData()
-  
   console.log('✅ Cancellation flow completed')
 }
 
 const handleRefundSuccess = async () => {
   console.log('🎉 Refund successful - refreshing data...')
-  
-  // ✅ Show immediate feedback
   toast.success('Refund processed! Updating data...')
-  
   await refreshBookingData()
-  
   console.log('✅ Refund flow completed')
 }
 
@@ -330,6 +367,20 @@ const formatCurrency = (amount: number): string => {
     currency: 'IDR',
     minimumFractionDigits: 0
   }).format(amount)
+}
+
+// ✅ ADD: Simple date formatter untuk tooltip
+const formatDate = (dateString: string): string => {
+  try {
+    const date = new Date(dateString)
+    return new Intl.DateTimeFormat('id-ID', {
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric'
+    }).format(date)
+  } catch {
+    return dateString
+  }
 }
 
 const formatDateTime = (dateString: string): string => {

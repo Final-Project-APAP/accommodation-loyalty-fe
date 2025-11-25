@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref, computed, readonly } from 'vue'
-import { toast } from 'vue-sonner' // ✅ Import vue-sonner
+import { toast } from 'vue-sonner'
+import { getAuthHeaders } from '@/components/utils/auth'  // ✅ ADD
 import type {
   AccommodationBookingResponse,
   AccommodationBookingDetailResponse,
@@ -9,8 +10,7 @@ import type {
   PaymentStatusAccommodationBookingRequest,
   PropertyOption,
   RoomTypeOption,
-  RoomOption,
-  CreateAccommodationBookingDetail
+  RoomOption
 } from '@/components/interfaces/accommodationbooking.interface'
 import type { BaseResponseDTO } from '@/components/interfaces/common.response.interface'
 
@@ -51,6 +51,7 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     error.value = message
   }
 
+  // ✅ Fetch all bookings
   const fetchAllBookings = async (filters?: {
     status?: number
     search?: string
@@ -62,12 +63,10 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       let url = `${API_BASE_URL}/bookings`
       const params = new URLSearchParams()
 
-      // ✅ Fix: Ubah kondisi status filter
       if (filters?.status !== undefined && filters.status !== -1) {
         params.append('status', filters.status.toString())
       }
       
-      // ✅ Search filter
       if (filters?.search && filters.search.trim()) {
         params.append('search', filters.search.trim())
       }
@@ -78,11 +77,12 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
 
       console.log('🚀 Fetching bookings from:', url)
 
+      // ✅ ADD: Get auth headers
+      const headers = getAuthHeaders()
+
       const response = await fetch(url, {
         method: 'GET',
-        headers: {
-          'Content-Type': 'application/json'
-        }
+        headers  // ✅ USE auth headers
       })
 
       console.log('📡 Response status:', response.status)
@@ -142,6 +142,7 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     }
   }
 
+  // ✅ Fetch booking by ID
   const fetchBookingById = async (id: string) => {
     try {
       setLoading(true)
@@ -150,11 +151,12 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       const url = `${API_BASE_URL}/bookings/${id}`
       console.log('🚀 Fetching booking detail from:', url)
 
+      // ✅ ADD: Get auth headers
+      const headers = getAuthHeaders()
+
       const response = await fetch(url, {
         method: 'GET',
-        headers: {
-          'Content-Type': 'application/json'
-        }
+        headers  // ✅ USE auth headers
       })
 
       if (!response.ok) {
@@ -204,6 +206,7 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     }
   }
 
+  // ✅ Fetch available properties
   const fetchAvailableProperties = async (): Promise<PropertyOption[]> => {
     try {
       loading.value = true
@@ -214,12 +217,12 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       const url = `${import.meta.env.VITE_API_URL || 'http://localhost:8080/api'}/bookings/create`
       console.log('📡 API URL:', url)
 
+      // ✅ ADD: Get auth headers
+      const headers = getAuthHeaders()
+
       const response = await fetch(url, {
         method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        }
+        headers  // ✅ USE auth headers
       })
 
       console.log('📡 Response status:', response.status)
@@ -262,6 +265,7 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     }
   }
 
+  // ✅ Fetch room types by property
   const fetchRoomTypesByProperty = async (propertyId: string): Promise<RoomTypeOption[]> => {
     try {
       loading.value = true
@@ -272,12 +276,12 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       const url = `${import.meta.env.VITE_API_URL || 'http://localhost:8080/api'}/bookings/roomtypes/${propertyId}`
       console.log('📡 API URL:', url)
 
+      // ✅ ADD: Get auth headers
+      const headers = getAuthHeaders()
+
       const response = await fetch(url, {
         method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        }
+        headers  // ✅ USE auth headers
       })
 
       console.log('📡 Response status:', response.status)
@@ -320,11 +324,12 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     }
   }
 
+  // ✅ Fetch available rooms
   const fetchAvailableRooms = async (
     roomTypeId: string, 
     checkIn: string, 
     checkOut: string,
-    excludeBookingId?: string // ✅ Add optional parameter
+    excludeBookingId?: string
   ): Promise<RoomOption[]> => {
     try {
       loading.value = true
@@ -332,22 +337,20 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
 
       console.log('🔄 Fetching available rooms:', { roomTypeId, checkIn, checkOut, excludeBookingId })
 
-      // ✅ Build URL with optional excludeBookingId parameter
       let url = `${import.meta.env.VITE_API_URL || 'http://localhost:8080/api'}/bookings/rooms/${roomTypeId}?checkIn=${checkIn}&checkOut=${checkOut}`
       
       if (excludeBookingId) {
         url += `&excludeBookingId=${excludeBookingId}`
-        console.log('🎯 Excluding booking ID from availability check:', excludeBookingId)
       }
       
       console.log('📡 API URL:', url)
 
+      // ✅ ADD: Get auth headers
+      const headers = getAuthHeaders()
+
       const response = await fetch(url, {
         method: 'GET',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json'
-        }
+        headers  // ✅ USE auth headers
       })
 
       console.log('📡 Response status:', response.status)
@@ -391,6 +394,7 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     }
   }
 
+  // ✅ Create booking
   const createBooking = async (bookingData: CreateAccommodationBookingRequest) => {
     try {
       setLoading(true)
@@ -399,11 +403,12 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       const url = `${API_BASE_URL}/bookings/create`
       console.log('🚀 Creating booking at:', url)
 
+      // ✅ ADD: Get auth headers
+      const headers = getAuthHeaders()
+
       const response = await fetch(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        headers,  // ✅ USE auth headers
         body: JSON.stringify(bookingData)
       })
 
@@ -458,6 +463,7 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     }
   }
 
+  // ✅ Update booking
   const updateBooking = async (bookingData: UpdateAccommodationBookingRequest) => {
     try {
       setLoading(true)
@@ -466,11 +472,12 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       const url = `${API_BASE_URL}/bookings/update`
       console.log('🚀 Updating booking at:', url)
 
+      // ✅ ADD: Get auth headers
+      const headers = getAuthHeaders()
+
       const response = await fetch(url, {
         method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        headers,  // ✅ USE auth headers
         body: JSON.stringify(bookingData)
       })
 
@@ -522,6 +529,7 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     }
   }
 
+  // ✅ Pay booking
   const payBooking = async (bookingId: string) => {
     try {
       setLoading(true)
@@ -530,15 +538,16 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       const url = `${API_BASE_URL}/bookings/status/pay`
       console.log('🚀 Processing payment at:', url)
 
+      // ✅ ADD: Get auth headers
+      const headers = getAuthHeaders()
+
       const requestData: PaymentStatusAccommodationBookingRequest = {
         bookingAccommmodationId: bookingId
       }
 
       const response = await fetch(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        headers,  // ✅ USE auth headers
         body: JSON.stringify(requestData)
       })
 
@@ -590,6 +599,7 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     }
   }
 
+  // ✅ Cancel booking
   const cancelBooking = async (bookingId: string) => {
     try {
       setLoading(true)
@@ -598,15 +608,16 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       const url = `${API_BASE_URL}/bookings/status/cancel`
       console.log('🚀 Cancelling booking at:', url)
 
+      // ✅ ADD: Get auth headers
+      const headers = getAuthHeaders()
+
       const requestData: PaymentStatusAccommodationBookingRequest = {
         bookingAccommmodationId: bookingId
       }
 
       const response = await fetch(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        headers,  // ✅ USE auth headers
         body: JSON.stringify(requestData)
       })
 
@@ -658,6 +669,7 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     }
   }
 
+  // ✅ Refund booking
   const refundBooking = async (bookingId: string) => {
     try {
       setLoading(true)
@@ -666,15 +678,16 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       const url = `${API_BASE_URL}/bookings/status/refund`
       console.log('🚀 Processing refund at:', url)
 
+      // ✅ ADD: Get auth headers
+      const headers = getAuthHeaders()
+
       const requestData: PaymentStatusAccommodationBookingRequest = {
         bookingAccommmodationId: bookingId
       }
 
       const response = await fetch(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        headers,  // ✅ USE auth headers
         body: JSON.stringify(requestData)
       })
 

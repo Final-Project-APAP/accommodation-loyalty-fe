@@ -275,6 +275,25 @@
           </div>
         </div>
 
+        <!-- ✅ ADD THIS: Property Reviews Section -->
+        <div class="bg-white rounded-lg p-6 shadow-sm">
+          <div class="flex justify-between items-center mb-6">
+            <h2 class="text-2xl font-bold text-gray-900">Property Reviews</h2>
+            <RouterLink 
+              v-if="authStore.isAuthenticated && hasRole(['ACCOMMODATION_OWNER', 'SUPERADMIN', 'CUSTOMER'])"
+              to="/reviews/property" 
+              class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors"
+              :class="{ 'text-blue-600': route.path.startsWith('/reviews') }"
+            >
+              <i class="fas fa-star mr-2"></i>Reviews
+            </RouterLink>
+          </div>
+          <p class="text-gray-600">
+            <i class="fas fa-info-circle"></i>
+            Click the button above to view all reviews for this property
+          </p>
+        </div>
+
         <!-- Back Button -->
         <div class="flex justify-start">
           <button 
@@ -315,7 +334,8 @@
   <script setup lang="ts">
   import { ref, onMounted, computed } from 'vue'
   import { useRouter, useRoute, RouterLink } from 'vue-router'
-  import { toast } from 'vue-sonner' // ✅ Import vue-sonner langsung
+  import { toast } from 'vue-sonner'
+  import { useAuthStore } from '@/components/stores/auth.store' // ✅ ADD THIS
   import { usePropertyStore } from '@/components/stores/property/property.store'
   import { useProvinceStore } from '@/components/stores/province/province.store'
   import { useRoomStore } from '@/components/stores/room/room.store'
@@ -336,9 +356,16 @@
   const route = useRoute()
 
   // Stores
+  const authStore = useAuthStore() // ✅ Initialize auth store
   const propertyStore = usePropertyStore()
   const provinceStore = useProvinceStore()
-  const roomStore = useRoomStore() // ✅ Add room store
+  const roomStore = useRoomStore()
+
+  // ✅ Add helper functions from VNavbar
+  const hasRole = (roles: string[]): boolean => {
+    if (!authStore.user) return false
+    return roles.includes(authStore.user.role)
+  }
 
   // Reactive data
   const showDeleteModal = ref(false)

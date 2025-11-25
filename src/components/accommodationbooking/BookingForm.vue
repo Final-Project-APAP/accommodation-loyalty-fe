@@ -325,6 +325,7 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
+import { useAuthStore } from '@/components/stores/auth.store'
 import { useAccommodationBookingStore } from '@/components/stores/accommodationbooking/accommodationbooking.store'
 import type { 
   CreateAccommodationBookingRequest,
@@ -348,7 +349,8 @@ const emit = defineEmits<{
   back: []
 }>()
 
-// Store
+// Stores
+const authStore = useAuthStore()
 const bookingStore = useAccommodationBookingStore()
 
 // State
@@ -359,7 +361,7 @@ const formData = ref<CreateAccommodationBookingRequest>({
   roomName: '',
   checkIn: '',
   checkOut: '',
-  customerId: '', // ✅ Start empty
+  customerId: '',
   customerName: '',
   customerEmail: '',
   customerPhone: '',
@@ -653,13 +655,31 @@ const handleBack = () => {
   emit('back')
 }
 
-// ✅ Initialize form - NO AUTO CUSTOMER ID
+// ✅ Initialize form dengan auto-fill dari auth store
 const initializeForm = () => {
   console.log('🔄 initializeForm called')
   console.log('📦 preFilledData:', props.preFilledData)
+  console.log('👤 Auth user:', authStore.user)
   
+  // ✅ AUTO-FILL dari auth store
+  if (authStore.isAuthenticated && authStore.user) {
+    console.log('✅ User authenticated, auto-filling customer info...')
+    formData.value.customerId = authStore.user.id || ''
+    formData.value.customerName = authStore.user.name || authStore.user.email || ''
+    formData.value.customerEmail = authStore.user.email || ''
+    
+    console.log('✅ Customer info auto-filled:', {
+      customerId: formData.value.customerId,
+      customerName: formData.value.customerName,
+      customerEmail: formData.value.customerEmail
+    })
+  } else {
+    console.warn('⚠️ User not authenticated, customer info not auto-filled')
+  }
+  
+  // ✅ Fill room data dari preFilledData
   if (props.preFilledData) {
-    console.log('✅ Has preFilledData, setting form values...')
+    console.log('✅ Has preFilledData, setting room values...')
     
     formData.value.roomId = props.preFilledData.roomId || ''
     formData.value.roomName = props.preFilledData.roomName || ''
@@ -672,6 +692,18 @@ const initializeForm = () => {
   }
 }
 
+// ✅ Watch for auth changes (login/logout)
+watch(() => authStore.user, (newUser) => {
+  console.log('🔄 Auth user changed:', newUser)
+  if (newUser && authStore.isAuthenticated) {
+    formData.value.customerId = newUser.id || ''
+    formData.value.customerName = newUser.name || newUser.email || ''
+    formData.value.customerEmail = newUser.email || ''
+    
+    console.log('✅ Customer info updated from auth change')
+  }
+}, { deep: true })
+
 // Watch for pre-filled data changes
 watch(() => props.preFilledData, (newData) => {
   console.log('🔄 preFilledData watcher triggered:', newData)
@@ -681,6 +713,10 @@ watch(() => props.preFilledData, (newData) => {
 // Lifecycle
 onMounted(async () => {
   console.log('🎯 BookingForm mounted')
+  console.log('👤 Auth state:', {
+    isAuthenticated: authStore.isAuthenticated,
+    user: authStore.user
+  })
   console.log('🎭 Initial mode:', isPreFilled.value ? 'Pre-filled' : 'Regular')
   
   // Force initialization
