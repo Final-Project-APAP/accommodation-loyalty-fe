@@ -42,13 +42,13 @@
               </span>
             </div>
             
-            <!-- Action Buttons -->
-            <div class="flex space-x-3">
+            <!-- ✅ Action Buttons - Hide for CUSTOMER role -->
+            <div v-if="!isCustomer" class="flex space-x-3">
               <RouterLink :to="`/property/updateroom/${property.propertyId}`">
                 <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
                   Add Room
                 </button>
-                </RouterLink>
+              </RouterLink>
               
               <RouterLink :to="`/property/update/${property.propertyId}`">
                 <button class="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors">
@@ -65,6 +65,13 @@
                 :loading="deleting"
                 @delete="handleDeleteProperty"
               />
+            </div>
+
+            <!-- ✅ Customer View Info Badge -->
+            <div v-else class="px-4 py-2 bg-blue-50 border border-blue-200 rounded-lg">
+              <span class="text-sm font-medium text-blue-700">
+                <i class="fas fa-eye mr-2"></i>Viewing as Customer
+              </span>
             </div>
           </div>
 
@@ -148,7 +155,6 @@
                   class="px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
                   @change="validateDates"
                 >
-                <!-- ✅ Add validation message -->
                 <p v-if="dateValidationError" class="text-red-500 text-xs mt-1">{{ dateValidationError }}</p>
               </div>
               <div>
@@ -231,21 +237,31 @@
                           </span>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                          <!-- ✅ Only show Book button for available rooms (all users) -->
                           <button 
-                            v-if="room.status === 1"
+                            v-if="room.status === 1 && isCustomer"
                             @click="bookRoom(room.roomId)"
                             class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors"
                           >
-                            Book
+                            <i class="fas fa-calendar-check mr-2"></i>Book
                           </button>
-                          <!-- ✅ Update maintenance button to use modal -->
+
+                          <!-- ✅ Hide Maintenance button for CUSTOMER role -->
                           <button 
+                            v-if="!isCustomer"
                             @click="openMaintenanceModal(room.roomId)"
                             :disabled="roomStore.loading"
                             class="px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors disabled:opacity-50"
                           >
+                            <i v-if="!(roomStore.loading && selectedRoomId === room.roomId)" class="fas fa-tools mr-2"></i>
+                            <i v-else class="fas fa-spinner fa-spin mr-2"></i>
                             {{ roomStore.loading && selectedRoomId === room.roomId ? 'Loading...' : 'Maintenance' }}
                           </button>
+
+                          <!-- ✅ Disabled state message for CUSTOMER -->
+                          <div v-if="isCustomer && room.status !== 1" class="text-xs text-gray-500 italic">
+                            Room unavailable
+                          </div>
                         </td>
                       </tr>
                     </tbody>
@@ -267,7 +283,7 @@
             </svg>
             <h3 class="text-lg font-medium text-gray-900 mb-2">No Room Types</h3>
             <p class="text-gray-600 mb-4">This property doesn't have any room types yet.</p>
-            <RouterLink :to="`/property/updateroom/${property.propertyId}`">
+            <RouterLink v-if="!isCustomer" :to="`/property/updateroom/${property.propertyId}`">
               <button class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
                 Add First Room Type
               </button>
@@ -275,23 +291,30 @@
           </div>
         </div>
 
-        <!-- ✅ ADD THIS: Property Reviews Section -->
+        <!-- Property Reviews Section -->
         <div class="bg-white rounded-lg p-6 shadow-sm">
           <div class="flex justify-between items-center mb-6">
             <h2 class="text-2xl font-bold text-gray-900">Property Reviews</h2>
-            <RouterLink 
-              v-if="authStore.isAuthenticated && hasRole(['ACCOMMODATION_OWNER', 'SUPERADMIN', 'CUSTOMER'])"
-              to="/reviews/property" 
-              class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors"
-              :class="{ 'text-blue-600': route.path.startsWith('/reviews') }"
-            >
-              <i class="fas fa-star mr-2"></i>Reviews
-            </RouterLink>
           </div>
-          <p class="text-gray-600">
-            <i class="fas fa-info-circle"></i>
-            Click the button above to view all reviews for this property
-          </p>
+          
+          <!-- ✅ FIX: Link ke ReviewPropertyListView dengan propertyId -->
+          <div class="flex items-center justify-between p-4 bg-blue-50 border border-blue-200 rounded-lg">
+            <div>
+              <p class="text-gray-700 font-medium">
+                <i class="fas fa-star text-yellow-400 mr-2"></i>
+                View all customer reviews for this property
+              </p>
+              <p class="text-sm text-gray-600 mt-1">
+                See ratings, comments, and guest feedback
+              </p>
+            </div>
+            <router-link 
+              :to="{ name: 'ReviewPropertyList', params: { id: property.propertyId } }"
+              class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors font-medium inline-flex items-center gap-2 whitespace-nowrap"
+            >
+              <i class="fas fa-eye"></i>View All Reviews
+            </router-link>
+          </div>
         </div>
 
         <!-- Back Button -->
@@ -300,26 +323,27 @@
             @click="goBack" 
             class="px-6 py-2 bg-gray-600 text-white rounded-lg hover:bg-gray-700 transition-colors"
           >
-            Back
+            <i class="fas fa-arrow-left mr-2"></i>Back
           </button>
         </div>
 
-        <!-- Add Room Types and Edit Property Buttons -->
-        <div class="flex gap-4 mt-6">
+        <!-- ✅ Add Room Types and Edit Property Buttons - Hide for CUSTOMER -->
+        <div v-if="!isCustomer" class="flex gap-4 mt-6">
           <RouterLink :to="`/property/${property.propertyId}/add-room-types`">
             <button class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors">
-              + Add Room
+              <i class="fas fa-plus mr-2"></i>Add Room
             </button>
-            </RouterLink>
-            
-            <RouterLink :to="`/property/update/${property.propertyId}`">
-              <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
-                Update Property
-              </button>
+          </RouterLink>
+          
+          <RouterLink :to="`/property/update/${property.propertyId}`">
+            <button class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors">
+              <i class="fas fa-edit mr-2"></i>Update Property
+            </button>
           </RouterLink>
         </div>
       </div>
-      <!-- ✅ Room Maintenance Modal -->
+
+      <!-- Room Maintenance Modal -->
       <RoomMaintenanceModal
         :is-open="showMaintenanceModal"
         :room-id="selectedRoomId"
@@ -331,506 +355,409 @@
   </div>
 </template>
 
-  <script setup lang="ts">
-  import { ref, onMounted, computed } from 'vue'
-  import { useRouter, useRoute, RouterLink } from 'vue-router'
-  import { toast } from 'vue-sonner'
-  import { useAuthStore } from '@/components/stores/auth.store' // ✅ ADD THIS
-  import { usePropertyStore } from '@/components/stores/property/property.store'
-  import { useProvinceStore } from '@/components/stores/province/province.store'
-  import { useRoomStore } from '@/components/stores/room/room.store'
-  import type { PropertyDetailResponse, RoomForProperty } from '@/components/interfaces/property.interface'
-  import type { CreateRoomMaintenanceRequest } from '@/components/stores/room/room.store'
+<script setup lang="ts">
+import { ref, onMounted, computed } from 'vue'
+import { useRouter, useRoute, RouterLink } from 'vue-router'
+import { toast } from 'vue-sonner'
+import { useAuthStore } from '@/components/stores/auth.store'
+import { usePropertyStore } from '@/components/stores/property/property.store'
+import { useProvinceStore } from '@/components/stores/province/province.store'
+import { useRoomStore } from '@/components/stores/room/room.store'
+import type { PropertyDetailResponse, RoomForProperty } from '@/components/interfaces/property.interface'
+import type { CreateRoomMaintenanceRequest } from '@/components/stores/room/room.store'
 
-  // Components
-  import DeletePropertyButton from '@/components/property/DeletePropertyButton.vue'
-  import RoomMaintenanceModal from '@/components/room/RoomMaintenanceModal.vue'
+// Components
+import DeletePropertyButton from '@/components/property/DeletePropertyButton.vue'
+import RoomMaintenanceModal from '@/components/room/RoomMaintenanceModal.vue'
 
-  // Props
-  const props = defineProps<{
-    id?: string
-  }>()
+// Props
+const props = defineProps<{
+  id?: string
+}>()
 
-  // Router
-  const router = useRouter()
-  const route = useRoute()
+// Router
+const router = useRouter()
+const route = useRoute()
 
-  // Stores
-  const authStore = useAuthStore() // ✅ Initialize auth store
-  const propertyStore = usePropertyStore()
-  const provinceStore = useProvinceStore()
-  const roomStore = useRoomStore()
+// Stores
+const authStore = useAuthStore()
+const propertyStore = usePropertyStore()
+const provinceStore = useProvinceStore()
+const roomStore = useRoomStore()
 
-  // ✅ Add helper functions from VNavbar
-  const hasRole = (roles: string[]): boolean => {
-    if (!authStore.user) return false
-    return roles.includes(authStore.user.role)
+// ✅ Helper function to check roles
+const hasRole = (roles: string[]): boolean => {
+  if (!authStore.user) return false
+  return roles.includes(authStore.user.role)
+}
+
+// ✅ Computed: Check if user is CUSTOMER
+const isCustomer = computed(() => {
+  return authStore.isAuthenticated && authStore.user?.role === 'CUSTOMER'
+})
+
+// Reactive data
+const showDeleteModal = ref(false)
+const deleting = ref(false)
+const dateFilters = ref({
+  checkIn: '',
+  checkOut: ''
+})
+const dateValidationError = ref('')
+
+// Modal state
+const showMaintenanceModal = ref(false)
+const selectedRoomId = ref('')
+
+// Computed for today's date
+const today = computed(() => {
+  const now = new Date()
+  return now.toISOString().split('T')[0]
+})
+
+// Computed for date validation
+const isDateFilterValid = computed(() => {
+  if (!dateFilters.value.checkIn || !dateFilters.value.checkOut) {
+    return false
   }
+  
+  const checkIn = new Date(dateFilters.value.checkIn)
+  const checkOut = new Date(dateFilters.value.checkOut)
+  
+  return checkIn < checkOut
+})
 
-  // Reactive data
-  const showDeleteModal = ref(false)
-  const deleting = ref(false)
-  const dateFilters = ref({
-    checkIn: '',
-    checkOut: ''
-  })
-  const dateValidationError = ref('')
+// Computed
+const property = computed<PropertyDetailResponse | null>(() => propertyStore.currentProperty)
 
-  // ✅ Add modal state
-  const showMaintenanceModal = ref(false)
-  const selectedRoomId = ref('')
+// Get property ID from route params
+const getPropertyId = (): string => {
+  return props.id || route.params.id as string
+}
 
-  // ✅ Add computed for today's date
-  const today = computed(() => {
-    const now = new Date()
-    return now.toISOString().split('T')[0] // YYYY-MM-DD format
-  })
-
-  // ✅ Add computed for date validation
-  const isDateFilterValid = computed(() => {
-    if (!dateFilters.value.checkIn || !dateFilters.value.checkOut) {
-      return false
-    }
+// Fetch property details
+const fetchPropertyDetail = async () => {
+  const propertyId = getPropertyId()
+  console.log('🚀 Fetching property detail for ID:', propertyId)
+  console.log('👤 Current user role:', authStore.user?.role)
+  console.log('🔐 Is customer:', isCustomer.value)
+  
+  const checkInDate = (dateFilters.value.checkIn && isDateFilterValid.value) 
+    ? dateFilters.value.checkIn 
+    : undefined
+  const checkOutDate = (dateFilters.value.checkOut && isDateFilterValid.value) 
+    ? dateFilters.value.checkOut 
+    : undefined
+  
+  try {
+    await propertyStore.fetchPropertyById(propertyId, checkInDate, checkOutDate)
     
-    const checkIn = new Date(dateFilters.value.checkIn)
-    const checkOut = new Date(dateFilters.value.checkOut)
-    
-    return checkIn < checkOut
-  })
-
-  // Computed
-  const property = computed<PropertyDetailResponse | null>(() => propertyStore.currentProperty)
-
-  // Get property ID from route params
-  const getPropertyId = (): string => {
-    return props.id || route.params.id as string
-  }
-
-  // Fetch property details
-  const fetchPropertyDetail = async () => {
-    const propertyId = getPropertyId()
-    console.log('🚀 Fetching property detail for ID:', propertyId)
-    console.log('🗓️ Date filters:', {
-      checkIn: dateFilters.value.checkIn || 'none',
-      checkOut: dateFilters.value.checkOut || 'none'
-    })
-    
-    // Only pass dates if both are provided and valid
-    const checkInDate = (dateFilters.value.checkIn && isDateFilterValid.value) 
-      ? dateFilters.value.checkIn 
-      : undefined
-    const checkOutDate = (dateFilters.value.checkOut && isDateFilterValid.value) 
-      ? dateFilters.value.checkOut 
-      : undefined
-    
-    try {
-      await propertyStore.fetchPropertyById(propertyId, checkInDate, checkOutDate)
+    const property = propertyStore.currentProperty
+    if (property) {
+      const roomTypeCount = property.roomTypes?.length || 0
+      const totalRooms = property.totalRoom || 0
       
-      // ✅ Additional context toast after successful property load
-      const property = propertyStore.currentProperty
-      if (property) {
-        const roomTypeCount = property.roomTypes?.length || 0
-        const totalRooms = property.totalRoom || 0
-        
-        if (roomTypeCount > 0) {
-          toast.info('Property Structure Loaded 🏨', {
-            description: `${roomTypeCount} room types with ${totalRooms} total rooms`,
-            duration: 3000
-          })
-        } else {
-          toast.warning('No Room Types Found ⚠️', {
-            description: 'This property has no room types configured yet',
-            action: {
-              label: 'Add Room Types',
-              onClick: () => router.push(`/property/updateroom/${propertyId}`)
-            }
-          })
-        }
-      }
-      
-    } catch (error) {
-      console.error('❌ Error fetching property detail:', error)
-      
-      // ✅ Additional error context toast
-      toast.error('Property Loading Failed', {
-        description: 'Could not load property details and room information'
-      })
-    }
-  }
-
-  const handleDeleteProperty = async (propertyId: string) => {
-    try {
-      deleting.value = true
-      console.log('🗑️ Deleting property from detail view:', propertyId)
-      
-      // ✅ Custom loading toast for deletion
-      const loadingToast = toast.loading('Deleting Property...', {
-        description: 'This may take a few moments to complete'
-      })
-      
-      await propertyStore.deleteProperty(propertyId)
-      
-      // Dismiss loading toast
-      toast.dismiss(loadingToast)
-      
-      console.log('✅ Property deleted successfully')
-      
-      // ✅ Redirect toast
-      toast.success('Redirecting to Property List...', {
-        description: 'Property has been deleted successfully'
-      })
-      
-      // Redirect to property list
-      router.push('/property')
-      
-    } catch (err) {
-      console.error('❌ Error deleting property:', err)
-      
-      // ✅ Error toast for deletion failure
-      toast.error('Failed to Delete Property', {
-        description: 'Property deletion was unsuccessful. Please try again.'
-      })
-    } finally {
-      deleting.value = false
-    }
-  }
-
-  // Apply date filter
-  const applyDateFilter = async () => {
-    console.log('🗓️ Applying date filter:', dateFilters.value)
-    
-    // Validate dates first
-    validateDates()
-    if (dateValidationError.value) {
-      console.error('❌ Date validation failed:', dateValidationError.value)
-      
-      // ✅ Validation error toast
-      toast.error('Invalid Date Selection', {
-        description: dateValidationError.value
-      })
-      return
-    }
-    
-    if (!isDateFilterValid.value) {
-      dateValidationError.value = 'Please select valid check-in and check-out dates'
-      
-      // ✅ Validation error toast
-      toast.error('Invalid Date Range', {
-        description: 'Please select valid check-in and check-out dates'
-      })
-      return
-    }
-    
-    try {
-      // ✅ Loading toast for date filter
-      const loadingToast = toast.loading('Checking Room Availability...', {
-        description: `Searching available rooms for ${dateFilters.value.checkIn} - ${dateFilters.value.checkOut}`
-      })
-
-      await fetchPropertyDetail()
-      
-      // Dismiss loading toast
-      toast.dismiss(loadingToast)
-
-      // ✅ Additional success toast for date filter applied
-      const property = propertyStore.currentProperty
-      if (property?.roomTypes) {
-        const availableRooms = property.roomTypes.reduce((total, roomType) => {
-          return total + (roomType.rooms?.filter(room => room.status === 1).length || 0)
-        }, 0)
-
-        const totalRooms = property.roomTypes.reduce((total, roomType) => {
-          return total + (roomType.rooms?.length || 0)
-        }, 0)
-
-        toast.success('Room Availability Filter Applied! 📅', {
-          description: `${availableRooms} of ${totalRooms} rooms available for selected dates`,
+      if (roomTypeCount > 0) {
+        toast.info('Property Structure Loaded 🏨', {
+          description: `${roomTypeCount} room types with ${totalRooms} total rooms`,
+          duration: 3000
+        })
+      } else {
+        toast.warning('No Room Types Found ⚠️', {
+          description: 'This property has no room types configured yet',
           action: {
-            label: 'Clear Filter',
-            onClick: () => clearDateFilter()
+            label: 'Add Room Types',
+            onClick: () => router.push(`/property/updateroom/${propertyId}`)
           }
         })
       }
-      
-    } catch (error) {
-      console.error('❌ Error applying date filter:', error)
-      
-      // ✅ Error toast for date filter
-      toast.error('Failed to Apply Date Filter', {
-        description: 'Could not check room availability for selected dates'
-      })
     }
-  }
-
-  // Clear date filter
-  const clearDateFilter = async () => {
-    console.log('🗓️ Clearing date filter')
-    dateFilters.value.checkIn = ''
-    dateFilters.value.checkOut = ''
-    dateValidationError.value = ''
     
-    try {
-      // ✅ Info toast for clearing filter
-      toast.info('Clearing Date Filter...', {
-        description: 'Showing all rooms without date restrictions'
-      })
-
-      await fetchPropertyDetail()
-
-      // ✅ Success toast for cleared filter
-      toast.success('Date Filter Cleared! 🗓️', {
-        description: 'Now showing all rooms regardless of availability dates'
-      })
-      
-    } catch (error) {
-      console.error('❌ Error clearing date filter:', error)
-      
-      // ✅ Error toast for clear filter
-      toast.error('Failed to Clear Filter', {
-        description: 'Could not reset room availability view'
-      })
-    }
+  } catch (error) {
+    console.error('❌ Error fetching property detail:', error)
+    toast.error('Property Loading Failed', {
+      description: 'Could not load property details and room information'
+    })
   }
+}
 
-  // Navigation functions
-  const goBack = () => {
+const handleDeleteProperty = async (propertyId: string) => {
+  try {
+    deleting.value = true
+    console.log('🗑️ Deleting property:', propertyId)
+    
+    const loadingToast = toast.loading('Deleting Property...', {
+      description: 'This may take a few moments to complete'
+    })
+    
+    await propertyStore.deleteProperty(propertyId)
+    
+    toast.dismiss(loadingToast)
+    
+    toast.success('Redirecting to Property List...', {
+      description: 'Property has been deleted successfully'
+    })
+    
     router.push('/property')
+    
+  } catch (err) {
+    console.error('❌ Error deleting property:', err)
+    toast.error('Failed to Delete Property', {
+      description: 'Property deletion was unsuccessful. Please try again.'
+    })
+  } finally {
+    deleting.value = false
   }
+}
 
-  // Delete functions
-  const confirmDelete = () => {
-    showDeleteModal.value = true
+// Apply date filter
+const applyDateFilter = async () => {
+  console.log('🗓️ Applying date filter:', dateFilters.value)
+  
+  validateDates()
+  if (dateValidationError.value) {
+    toast.error('Invalid Date Selection', {
+      description: dateValidationError.value
+    })
+    return
   }
-
-  const deleteProperty = async () => {
-    try {
-      deleting.value = true
-      
-      const propertyId = getPropertyId()
-      await propertyStore.deleteProperty(propertyId)
-      
-      // Redirect to property list
-      router.push('/property')
-      
-    } catch (err) {
-      console.error('Error deleting property:', err)
-    } finally {
-      deleting.value = false
-      showDeleteModal.value = false
-    }
+  
+  if (!isDateFilterValid.value) {
+    dateValidationError.value = 'Please select valid check-in and check-out dates'
+    toast.error('Invalid Date Range', {
+      description: 'Please select valid check-in and check-out dates'
+    })
+    return
   }
+  
+  try {
+    const loadingToast = toast.loading('Checking Room Availability...', {
+      description: `Searching available rooms for ${dateFilters.value.checkIn} - ${dateFilters.value.checkOut}`
+    })
 
-  // Room functions
-  const bookRoom = async (roomId: string) => {
-    try {
-      console.log('🎯 === BOOK ROOM CALLED ===')
-      console.log('📍 Room ID:', roomId)
-      console.log('📍 Room ID type:', typeof roomId)
-      console.log('📍 Room ID length:', roomId?.length)
-      console.log('📍 Current route:', route.fullPath)
+    await fetchPropertyDetail()
+    
+    toast.dismiss(loadingToast)
 
-      // ✅ Validate room ID dengan detail
-      if (!roomId) {
-        console.error('❌ Room ID is null/undefined:', roomId)
-        throw new Error('Room ID is required')
-      }
+    const property = propertyStore.currentProperty
+    if (property?.roomTypes) {
+      const availableRooms = property.roomTypes.reduce((total, roomType) => {
+        return total + (roomType.rooms?.filter(room => room.status === 1).length || 0)
+      }, 0)
 
-      if (typeof roomId !== 'string') {
-        console.error('❌ Room ID is not string:', typeof roomId, roomId)
-        throw new Error('Room ID must be a string')
-      }
+      const totalRooms = property.roomTypes.reduce((total, roomType) => {
+        return total + (roomType.rooms?.length || 0)
+      }, 0)
 
-      if (roomId.trim() === '') {
-        console.error('❌ Room ID is empty string:', `"${roomId}"`)
-        throw new Error('Room ID cannot be empty')
-      }
-
-      const trimmedRoomId = roomId.trim()
-      console.log('✅ Validated room ID:', trimmedRoomId)
-
-      // Show loading toast
-      const loadingToast = toast.loading('Preparing booking form...', {
-        description: `Setting up booking for room ${trimmedRoomId}`
-      })
-
-      // Simulate some processing
-      await new Promise(resolve => setTimeout(resolve, 500))
-
-      // Dismiss loading toast
-      toast.dismiss(loadingToast)
-
-      // ✅ Navigate dengan room ID yang sudah validated
-      const targetPath = `/bookings/create/${trimmedRoomId}`
-      console.log('🚀 Navigating to:', targetPath)
-
-      // Show success toast dengan room ID yang benar
-      toast.success('Opening Booking Form! 🎯', {
-        description: `Pre-filled form for room ${trimmedRoomId}`,
-      })
-
-      console.log('📍 About to navigate...')
-      await router.push(targetPath)
-      console.log('✅ Navigation completed')
-
-    } catch (error) {
-      console.error('❌ === BOOK ROOM FAILED ===')
-      console.error('❌ Error details:', error)
-      
-      toast.error('Failed to Open Booking Form', {
-        description: `Error: ${error instanceof Error ? error.message : 'Unknown error'}`
+      toast.success('Room Availability Filter Applied! 📅', {
+        description: `${availableRooms} of ${totalRooms} rooms available for selected dates`,
+        action: {
+          label: 'Clear Filter',
+          onClick: () => clearDateFilter()
+        }
       })
     }
-  }
-
-  // ✅ Enhanced maintenance methods with detailed toast
-  const openMaintenanceModal = (roomId: string) => {
-    console.log('🔧 Opening maintenance modal for room:', roomId)
-    selectedRoomId.value = roomId
-    showMaintenanceModal.value = true
-
-    // ✅ Info toast when opening modal
-    toast.info('Maintenance Modal Opened 🔧', {
-      description: `Setting up maintenance schedule for room ${roomId}`
+    
+  } catch (error) {
+    console.error('❌ Error applying date filter:', error)
+    toast.error('Failed to Apply Date Filter', {
+      description: 'Could not check room availability for selected dates'
     })
   }
+}
 
-  const closeMaintenanceModal = () => {
-    console.log('🔧 Closing maintenance modal')
-    showMaintenanceModal.value = false
-    selectedRoomId.value = ''
+// Clear date filter
+const clearDateFilter = async () => {
+  console.log('🗓️ Clearing date filter')
+  dateFilters.value.checkIn = ''
+  dateFilters.value.checkOut = ''
+  dateValidationError.value = ''
+  
+  try {
+    toast.info('Clearing Date Filter...', {
+      description: 'Showing all rooms without date restrictions'
+    })
 
-    // ✅ Info toast when closing modal (optional)
-    toast.info('Maintenance Setup Cancelled', {
-      description: 'Maintenance modal has been closed'
+    await fetchPropertyDetail()
+
+    toast.success('Date Filter Cleared! 🗓️', {
+      description: 'Now showing all rooms regardless of availability dates'
+    })
+    
+  } catch (error) {
+    console.error('❌ Error clearing date filter:', error)
+    toast.error('Failed to Clear Filter', {
+      description: 'Could not reset room availability view'
     })
   }
+}
 
-  const handleMaintenanceSubmit = async (maintenanceData: CreateRoomMaintenanceRequest) => {
-    try {
-      console.log('🔧 Handling maintenance submission:', maintenanceData)
-      
-      // ✅ Show custom loading toast for maintenance
-      const loadingToast = toast.loading('Creating Maintenance Schedule...', {
-        description: `Setting up maintenance for room ${maintenanceData.roomId}`
-      })
+// Navigation
+const goBack = () => {
+  router.push('/property')
+}
 
-      // Create room maintenance via store (this will also show its own toast)
-      await roomStore.createRoomMaintenance(maintenanceData)
-      
-      // Dismiss loading toast
-      toast.dismiss(loadingToast)
+// Room functions
+const bookRoom = async (roomId: string) => {
+  try {
+    console.log('🎯 Booking room:', roomId)
 
-      console.log('✅ Room maintenance created successfully')
-      
-      // Close modal
-      closeMaintenanceModal()
-      
-      // ✅ Additional success toast for UI context
-      toast.success('Refreshing Room Data...', {
-        description: 'Updating room availability status'
-      })
-      
-      // Refresh property data to show updated room status
-      await fetchPropertyDetail()
-      
-      // ✅ Final confirmation toast
-      toast.success('Room Status Updated! ✅', {
-        description: `Room ${maintenanceData.roomId} is now scheduled for maintenance`
-      })
-      
-    } catch (error) {
-      console.error('❌ Error creating room maintenance:', error)
-      // Error toast is already handled by the store
-      
-      // ✅ Additional context toast for UI
-      toast.error('Maintenance Setup Failed', {
-        description: 'Please check the details and try again'
-      })
+    if (!roomId || roomId.trim() === '') {
+      throw new Error('Room ID is required')
     }
+
+    const trimmedRoomId = roomId.trim()
+    console.log('✅ Validated room ID:', trimmedRoomId)
+
+    const loadingToast = toast.loading('Preparing booking form...', {
+      description: `Setting up booking for room ${trimmedRoomId}`
+    })
+
+    await new Promise(resolve => setTimeout(resolve, 500))
+
+    toast.dismiss(loadingToast)
+
+    const targetPath = `/bookings/create/${trimmedRoomId}`
+    console.log('🚀 Navigating to:', targetPath)
+
+    toast.success('Opening Booking Form! 🎯', {
+      description: `Pre-filled form for room ${trimmedRoomId}`,
+    })
+
+    await router.push(targetPath)
+
+  } catch (error) {
+    console.error('❌ Book room failed:', error)
+    
+    toast.error('Failed to Open Booking Form', {
+      description: `Error: ${error instanceof Error ? error.message : 'Unknown error'}`
+    })
   }
+}
 
-  // Utility functions
-  const getProvinceName = (provinceInt: number): string => {
-    return provinceStore.getProvinceNameByInteger(provinceInt)
-  }
+// Maintenance modal
+const openMaintenanceModal = (roomId: string) => {
+  console.log('🔧 Opening maintenance modal for room:', roomId)
+  selectedRoomId.value = roomId
+  showMaintenanceModal.value = true
 
-  const getAvailableRooms = (rooms: RoomForProperty[]): number => {
-    if (!rooms || !Array.isArray(rooms)) {
-      console.log('No rooms or invalid rooms array:', rooms)
-      return 0
-    }
-    
-    const availableCount = rooms.filter(room => room.status === 1).length
-    console.log('Available rooms count:', availableCount, 'from total:', rooms.length)
-    
-    return availableCount
-  }
-
-  const getRoomStatusClass = (status: number): string => {
-    console.log('Room status:', status)
-    return status === 1 
-      ? 'bg-green-100 text-green-800'  // Available
-      : 'bg-red-100 text-red-800'      // Not available
-  }
-
-  const getRoomStatusText = (status: number): string => {
-    console.log('Room status text for status:', status)
-    
-    // Optional: Show toast when checking maintenance status
-    if (status === 0) {
-      // This could be called too frequently, so maybe remove or add throttling
-      // toast.warning('Room Under Maintenance', {
-      //   description: 'This room is currently not available',
-      //   duration: 2000
-      // })
-    }
-    
-    return status === 1 ? 'Available' : 'Not available'
-  }
-
-  // ✅ Add date validation function
-  const validateDates = () => {
-    dateValidationError.value = ''
-    
-    if (!dateFilters.value.checkIn || !dateFilters.value.checkOut) {
-      return
-    }
-    
-    const checkIn = new Date(dateFilters.value.checkIn)
-    const checkOut = new Date(dateFilters.value.checkOut)
-    const now = new Date()
-    
-    if (checkIn < now) {
-      dateValidationError.value = 'Check-in date cannot be in the past'
-      return
-    }
-    
-    if (checkOut <= checkIn) {
-      dateValidationError.value = 'Check-out date must be after check-in date'
-      return
-    }
-    
-    const daysDiff = Math.ceil((checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24))
-    if (daysDiff > 30) {
-      dateValidationError.value = 'Maximum stay is 30 days'
-      return
-    }
-  }
-
-  // Load provinces and property detail on mount
-  onMounted(async () => {
-    // Load provinces first
-    try {
-      await provinceStore.fetchProvinces()
-    } catch (err) {
-      console.warn('⚠️ Failed to load provinces from API, using fallback data')
-    }
-    
-    // Then load property detail
-    fetchPropertyDetail()
+  toast.info('Maintenance Modal Opened 🔧', {
+    description: `Setting up maintenance schedule for room ${roomId}`
   })
-  </script>
+}
 
-  <style scoped>
-  /* Additional custom styles if needed */
-  </style>
+const closeMaintenanceModal = () => {
+  console.log('🔧 Closing maintenance modal')
+  showMaintenanceModal.value = false
+  selectedRoomId.value = ''
+
+  toast.info('Maintenance Setup Cancelled', {
+    description: 'Maintenance modal has been closed'
+  })
+}
+
+const handleMaintenanceSubmit = async (maintenanceData: CreateRoomMaintenanceRequest) => {
+  try {
+    console.log('🔧 Handling maintenance submission:', maintenanceData)
+    
+    const loadingToast = toast.loading('Creating Maintenance Schedule...', {
+      description: `Setting up maintenance for room ${maintenanceData.roomId}`
+    })
+
+    await roomStore.createRoomMaintenance(maintenanceData)
+    
+    toast.dismiss(loadingToast)
+
+    console.log('✅ Room maintenance created successfully')
+    
+    closeMaintenanceModal()
+    
+    toast.success('Refreshing Room Data...', {
+      description: 'Updating room availability status'
+    })
+    
+    await fetchPropertyDetail()
+    
+    toast.success('Room Status Updated! ✅', {
+      description: `Room ${maintenanceData.roomId} is now scheduled for maintenance`
+    })
+    
+  } catch (error) {
+    console.error('❌ Error creating room maintenance:', error)
+    
+    toast.error('Maintenance Setup Failed', {
+      description: 'Please check the details and try again'
+    })
+  }
+}
+
+// Utility functions
+const getProvinceName = (provinceInt: number): string => {
+  return provinceStore.getProvinceNameByInteger(provinceInt)
+}
+
+const getAvailableRooms = (rooms: RoomForProperty[]): number => {
+  if (!rooms || !Array.isArray(rooms)) {
+    return 0
+  }
+  
+  return rooms.filter(room => room.status === 1).length
+}
+
+const getRoomStatusClass = (status: number): string => {
+  return status === 1 
+    ? 'bg-green-100 text-green-800'
+    : 'bg-red-100 text-red-800'
+}
+
+const getRoomStatusText = (status: number): string => {
+  return status === 1 ? 'Available' : 'Not available'
+}
+
+// Validate dates
+const validateDates = () => {
+  dateValidationError.value = ''
+  
+  if (!dateFilters.value.checkIn || !dateFilters.value.checkOut) {
+    return
+  }
+  
+  const checkIn = new Date(dateFilters.value.checkIn)
+  const checkOut = new Date(dateFilters.value.checkOut)
+  const now = new Date()
+  
+  if (checkIn < now) {
+    dateValidationError.value = 'Check-in date cannot be in the past'
+    return
+  }
+  
+  if (checkOut <= checkIn) {
+    dateValidationError.value = 'Check-out date must be after check-in date'
+    return
+  }
+  
+  const daysDiff = Math.ceil((checkOut.getTime() - checkIn.getTime()) / (1000 * 60 * 60 * 24))
+  if (daysDiff > 30) {
+    dateValidationError.value = 'Maximum stay is 30 days'
+    return
+  }
+}
+
+// Load on mount
+onMounted(async () => {
+  console.log('🚀 DetailPropertyView mounted')
+  console.log('👤 User:', { name: authStore.user?.name, role: authStore.user?.role })
+  
+  try {
+    await provinceStore.fetchProvinces()
+  } catch (err) {
+    console.warn('⚠️ Failed to load provinces')
+  }
+  
+  fetchPropertyDetail()
+})
+</script>
+
+<style scoped>
+/* Additional custom styles if needed */
+</style>

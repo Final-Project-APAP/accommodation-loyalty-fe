@@ -9,9 +9,7 @@ export interface CreateReviewRequest {
 
 export interface ReviewResponse {
   reviewId: string;
-  bookingId: string;
-  customerId: string;
-  propertyId: string;
+  accommodationId: string;
   overallRating: number;
   cleanliness: number;
   facility: number;
@@ -19,8 +17,8 @@ export interface ReviewResponse {
   value: number;
   comment: string;
   createdDate: string;
-  updatedDate?: string;
-  deletedDate?: string | null;
+  customerId: string;
+  propertyId: string;
 }
 
 export interface BaseResponseDTO<T> {

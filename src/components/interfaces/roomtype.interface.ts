@@ -9,6 +9,11 @@ export interface CreateRoomTypeRequest {
   unit: number;
 }
 
+// ✅ ADD: Interface untuk request ke backend (include propertyType)
+export interface CreateRoomTypeRequestWithType extends CreateRoomTypeRequest {
+  propertyType: number; // ✅ ADD: Backend perlu property type
+}
+
 export interface UpdateRoomTypeRequest {
   roomTypeId: string;
   price: number;
@@ -19,6 +24,7 @@ export interface UpdateRoomTypeRequest {
 
 export interface AddRoomTypesToPropertyRequest {
   propertyId: string;
+  propertyType: number; // ✅ ADD: Send property type ke backend
   roomTypes: CreateRoomTypeRequest[];
 }
 
@@ -106,7 +112,7 @@ export const ROOM_TYPE_OPTIONS = {
 export interface PropertyDetailForRoomType {
   propertyId: string;
   propertyName: string;
-  type: number;
+  propertyType: number;
   activeStatus: number;
   address: string;
   description: string;

@@ -268,15 +268,31 @@ export const usePropertyStore = defineStore('property', () => {
       const url = `${API_BASE_URL}/property/update/${id}`
       console.log('🚀 Fetching property for update from:', url)
 
+      // ✅ FIX: Add getAuthHeaders() here!
+      const headers = getAuthHeaders()
+      console.log('🔐 Auth headers:', headers)
+
       const response = await fetch(url, {
         method: 'GET',
-        headers: {
-          'Content-Type': 'application/json'
-        }
+        headers  // ✅ USE auth headers
       })
 
+      console.log('📡 Response status:', response.status)
+
       if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`)
+        let errorMessage = `HTTP error! status: ${response.status}`
+        
+        try {
+          const errorData = await response.json()
+          if (errorData.message) {
+            errorMessage = errorData.message
+          }
+          console.error('❌ Error response body:', errorData)
+        } catch (parseError) {
+          console.error('❌ Could not parse error response')
+        }
+        
+        throw new Error(errorMessage)
       }
 
       const data: BaseResponseDTO<PropertyDetailUpdateResponse> = await response.json()
@@ -392,11 +408,13 @@ export const usePropertyStore = defineStore('property', () => {
       const url = `${API_BASE_URL}/property/update/${id}`
       console.log('🚀 Fetching property detail for update from:', url)
 
+      // ✅ FIX: Add getAuthHeaders() here!
+      const headers = getAuthHeaders()
+      console.log('🔐 Auth headers:', headers)
+
       const response = await fetch(url, {
         method: 'GET',
-        headers: {
-          'Content-Type': 'application/json'
-        }
+        headers  // ✅ USE auth headers
       })
 
       console.log('📡 Response status:', response.status)

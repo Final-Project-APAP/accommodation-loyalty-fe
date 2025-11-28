@@ -15,6 +15,7 @@ import type {
 import type { BaseResponseDTO } from '@/components/interfaces/common.response.interface'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api'
+const API_KEY = import.meta.env.VITE_API_KEY_BE
 
 export const useAccommodationBookingStore = defineStore('accommodationBooking', () => {
   // State
@@ -537,16 +538,20 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
 
       const url = `${API_BASE_URL}/bookings/status/pay`
       console.log('🚀 Processing payment at:', url)
+      console.log('🔑 Using API Key:', API_KEY ? '✅ Present' : '❌ Missing')
 
       // ✅ ADD: Get auth headers
-      const headers = getAuthHeaders()
+      const headers: HeadersInit = {
+        'Content-Type': 'application/json',
+        'x-api-key': API_KEY || ''
+      }
 
       const requestData: PaymentStatusAccommodationBookingRequest = {
         bookingAccommmodationId: bookingId
       }
 
       const response = await fetch(url, {
-        method: 'POST',
+        method: 'PUT',
         headers,  // ✅ USE auth headers
         body: JSON.stringify(requestData)
       })
@@ -607,16 +612,19 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
 
       const url = `${API_BASE_URL}/bookings/status/cancel`
       console.log('🚀 Cancelling booking at:', url)
+      console.log('🔑 Using API Key:', API_KEY ? '✅ Present' : '❌ Missing')
 
-      // ✅ ADD: Get auth headers
-      const headers = getAuthHeaders()
+      const headers: HeadersInit = {
+        'Content-Type': 'application/json',
+        'x-api-key': API_KEY || ''
+      }
 
       const requestData: PaymentStatusAccommodationBookingRequest = {
         bookingAccommmodationId: bookingId
       }
 
       const response = await fetch(url, {
-        method: 'POST',
+        method: 'PUT',
         headers,  // ✅ USE auth headers
         body: JSON.stringify(requestData)
       })
@@ -670,74 +678,74 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
   }
 
   // ✅ Refund booking
-  const refundBooking = async (bookingId: string) => {
-    try {
-      setLoading(true)
-      clearError()
+  // const refundBooking = async (bookingId: string) => {
+  //   try {
+  //     setLoading(true)
+  //     clearError()
 
-      const url = `${API_BASE_URL}/bookings/status/refund`
-      console.log('🚀 Processing refund at:', url)
+  //     const url = `${API_BASE_URL}/bookings/status/refund`
+  //     console.log('🚀 Processing refund at:', url)
 
-      // ✅ ADD: Get auth headers
-      const headers = getAuthHeaders()
+  //     // ✅ ADD: Get auth headers
+  //     const headers = getAuthHeaders()
 
-      const requestData: PaymentStatusAccommodationBookingRequest = {
-        bookingAccommmodationId: bookingId
-      }
+  //     const requestData: PaymentStatusAccommodationBookingRequest = {
+  //       bookingAccommmodationId: bookingId
+  //     }
 
-      const response = await fetch(url, {
-        method: 'POST',
-        headers,  // ✅ USE auth headers
-        body: JSON.stringify(requestData)
-      })
+  //     const response = await fetch(url, {
+  //       method: 'POST',
+  //       headers,  // ✅ USE auth headers
+  //       body: JSON.stringify(requestData)
+  //     })
 
-      if (!response.ok) {
-        let errorMessage = `HTTP error! status: ${response.status}`
+  //     if (!response.ok) {
+  //       let errorMessage = `HTTP error! status: ${response.status}`
         
-        try {
-          const errorData = await response.json()
-          if (errorData.message) {
-            errorMessage = errorData.message
-          }
-        } catch (parseError) {
-          console.error('❌ Could not parse error response')
-        }
+  //       try {
+  //         const errorData = await response.json()
+  //         if (errorData.message) {
+  //           errorMessage = errorData.message
+  //         }
+  //       } catch (parseError) {
+  //         console.error('❌ Could not parse error response')
+  //       }
         
-        throw new Error(errorMessage)
-      }
+  //       throw new Error(errorMessage)
+  //     }
 
-      const data: BaseResponseDTO<AccommodationBookingDetailResponse> = await response.json()
+  //     const data: BaseResponseDTO<AccommodationBookingDetailResponse> = await response.json()
 
-      if (!data.data) {
-        throw new Error('Failed to process refund')
-      }
+  //     if (!data.data) {
+  //       throw new Error('Failed to process refund')
+  //     }
 
-      // Update current booking and refresh list
-      currentBooking.value = data.data
-      await fetchAllBookings()
+  //     // Update current booking and refresh list
+  //     currentBooking.value = data.data
+  //     await fetchAllBookings()
 
-      // ✅ Success toast
-      toast.success('Refund Processed Successfully! 💰', {
-        description: `Refund completed for ${data.data.propertyName} - ${data.data.roomName}`
-      })
+  //     // ✅ Success toast
+  //     toast.success('Refund Processed Successfully! 💰', {
+  //       description: `Refund completed for ${data.data.propertyName} - ${data.data.roomName}`
+  //     })
 
-      return data.data
+  //     return data.data
 
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Failed to process refund'
-      setError(message)
-      console.error('❌ Error processing refund:', err)
+  //   } catch (err) {
+  //     const message = err instanceof Error ? err.message : 'Failed to process refund'
+  //     setError(message)
+  //     console.error('❌ Error processing refund:', err)
 
-      // ✅ Error toast
-      toast.error('Refund Processing Failed', {
-        description: message
-      })
+  //     // ✅ Error toast
+  //     toast.error('Refund Processing Failed', {
+  //       description: message
+  //     })
 
-      throw err
-    } finally {
-      setLoading(false)
-    }
-  }
+  //     throw err
+  //   } finally {
+  //     setLoading(false)
+  //   }
+  // }
 
   // Utility functions
   const getStatusDisplayName = (status: number): string => {
@@ -875,7 +883,7 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
     updateBooking,
     payBooking,
     cancelBooking,
-    refundBooking,
+    // refundBooking,
     fetchBookingForUpdate,
 
     // Utils

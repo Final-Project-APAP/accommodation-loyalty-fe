@@ -1,7 +1,7 @@
 <template>
   <div class="min-h-screen bg-gray-50">
     <!-- Main Content -->
-    <main class="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <!-- Back Button -->
       <div class="mb-6">
         <router-link 
@@ -18,7 +18,7 @@
         <p class="text-gray-600 mt-2">View all your accommodation reviews</p>
       </div>
 
-      <!-- ✅ Customer Info Display (Auto-filled from Auth) -->
+      <!-- Customer Info Display -->
       <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-6 mb-6">
         <div class="flex items-center gap-4">
           <div class="w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
@@ -104,140 +104,12 @@
         </router-link>
       </div>
 
-      <!-- Reviews List - Vertical Cards -->
-      <div v-else-if="reviewStore.hasReviews && !isLoading" class="space-y-4">
-        <!-- Header -->
-        <div class="flex items-center justify-between mb-6">
-          <h2 class="text-xl font-bold text-gray-900">
-            Your Reviews ({{ reviewStore.totalReviews }})
-          </h2>
-          <div class="flex gap-2">
-            <button
-              @click="sortBy = 'recent'"
-              :class="['px-4 py-2 rounded-lg font-medium transition-colors', 
-                sortBy === 'recent' 
-                  ? 'bg-blue-600 text-white' 
-                  : 'bg-gray-200 text-gray-700 hover:bg-gray-300']"
-            >
-              <i class="fas fa-arrow-down mr-2"></i>Recent
-            </button>
-            <button
-              @click="sortBy = 'rating'"
-              :class="['px-4 py-2 rounded-lg font-medium transition-colors', 
-                sortBy === 'rating' 
-                  ? 'bg-blue-600 text-white' 
-                  : 'bg-gray-200 text-gray-700 hover:bg-gray-300']"
-            >
-              <i class="fas fa-star mr-2"></i>Highest Rated
-            </button>
-          </div>
-        </div>
-
-        <!-- Review Cards - Vertical Stack -->
-        <div class="space-y-4">
-          <router-link
-            v-for="review in sortedReviews"
-            :key="review.reviewId"
-            :to="{ name: 'ReviewDetails', params: { reviewId: review.reviewId } }"
-            class="block"
-          >
-            <div class="bg-white rounded-lg shadow-sm border border-gray-200 overflow-hidden hover:shadow-md transition-shadow">
-              <!-- Card Header -->
-              <div class="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-6">
-                <div class="flex items-center justify-between">
-                  <div>
-                    <h3 class="text-lg font-bold mb-1">Property: {{ review.propertyId }}</h3>
-                    <p class="text-blue-100 text-sm">
-                      <i class="fas fa-calendar-alt mr-2"></i>
-                      {{ reviewStore.formatDate(review.createdDate) }}
-                    </p>
-                  </div>
-                  <div class="text-right">
-                    <div class="w-16 h-16 rounded-full flex items-center justify-center text-2xl font-bold"
-                         :style="{ backgroundColor: 'rgba(255,255,255,0.2)' }">
-                      {{ review.overallRating.toFixed(1) }}
-                    </div>
-                    <p class="text-blue-100 text-xs mt-1">{{ reviewStore.getRatingText(review.overallRating) }}</p>
-                  </div>
-                </div>
-              </div>
-
-              <!-- Card Body -->
-              <div class="p-6 space-y-4">
-                <!-- Rating Breakdown -->
-                <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                  <!-- Cleanliness -->
-                  <div class="bg-blue-50 rounded-lg p-4">
-                    <div class="flex items-center justify-between mb-2">
-                      <span class="text-sm font-semibold text-gray-900 flex items-center gap-2">
-                        <i class="fas fa-broom text-blue-600"></i> Cleanliness
-                      </span>
-                    </div>
-                    <p class="text-lg font-bold text-blue-600">{{ review.cleanliness }}<span class="text-sm text-gray-500">/5</span></p>
-                    <div class="flex gap-1 mt-2">
-                      <i v-for="star in 5" :key="`clean-${star}`" :class="['fas fa-star text-xs', star <= review.cleanliness ? 'text-yellow-400' : 'text-gray-300']"></i>
-                    </div>
-                  </div>
-
-                  <!-- Facility -->
-                  <div class="bg-green-50 rounded-lg p-4">
-                    <div class="flex items-center justify-between mb-2">
-                      <span class="text-sm font-semibold text-gray-900 flex items-center gap-2">
-                        <i class="fas fa-home text-green-600"></i> Facility
-                      </span>
-                    </div>
-                    <p class="text-lg font-bold text-green-600">{{ review.facility }}<span class="text-sm text-gray-500">/5</span></p>
-                    <div class="flex gap-1 mt-2">
-                      <i v-for="star in 5" :key="`fac-${star}`" :class="['fas fa-star text-xs', star <= review.facility ? 'text-yellow-400' : 'text-gray-300']"></i>
-                    </div>
-                  </div>
-
-                  <!-- Service -->
-                  <div class="bg-purple-50 rounded-lg p-4">
-                    <div class="flex items-center justify-between mb-2">
-                      <span class="text-sm font-semibold text-gray-900 flex items-center gap-2">
-                        <i class="fas fa-handshake text-purple-600"></i> Service
-                      </span>
-                    </div>
-                    <p class="text-lg font-bold text-purple-600">{{ review.service }}<span class="text-sm text-gray-500">/5</span></p>
-                    <div class="flex gap-1 mt-2">
-                      <i v-for="star in 5" :key="`svc-${star}`" :class="['fas fa-star text-xs', star <= review.service ? 'text-yellow-400' : 'text-gray-300']"></i>
-                    </div>
-                  </div>
-
-                  <!-- Value -->
-                  <div class="bg-orange-50 rounded-lg p-4">
-                    <div class="flex items-center justify-between mb-2">
-                      <span class="text-sm font-semibold text-gray-900 flex items-center gap-2">
-                        <i class="fas fa-coins text-orange-600"></i> Value
-                      </span>
-                    </div>
-                    <p class="text-lg font-bold text-orange-600">{{ review.value }}<span class="text-sm text-gray-500">/5</span></p>
-                    <div class="flex gap-1 mt-2">
-                      <i v-for="star in 5" :key="`val-${star}`" :class="['fas fa-star text-xs', star <= review.value ? 'text-yellow-400' : 'text-gray-300']"></i>
-                    </div>
-                  </div>
-                </div>
-
-                <!-- Comment Preview -->
-                <div class="bg-gray-50 rounded-lg p-4 border-l-4 border-blue-600">
-                  <p class="text-sm text-gray-700 line-clamp-2">{{ review.comment }}</p>
-                </div>
-
-                <!-- Meta Info -->
-                <div class="flex items-center justify-between text-xs text-gray-500 pt-4 border-t border-gray-200">
-                  <span>
-                    <i class="fas fa-ticket-alt mr-1"></i>
-                    Booking: {{ review.bookingId.substring(0, 12) }}...
-                  </span>
-                  <span class="text-blue-600 font-semibold">
-                    View Details <i class="fas fa-arrow-right ml-1"></i>
-                  </span>
-                </div>
-              </div>
-            </div>
-          </router-link>
-        </div>
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        <ReviewCard
+          v-for="(review, idx) in reviewStore.reviews"
+          :key="`review-${review.reviewId}-${idx}`"
+          :review="review"
+        />
       </div>
     </main>
   </div>
@@ -248,6 +120,7 @@ import { ref, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAuthStore } from '@/components/stores/auth.store'
 import { useReviewStore } from '@/components/stores/review/review.store'
+import ReviewCard from '@/components/review/ReviewCard.vue'
 
 const router = useRouter()
 const authStore = useAuthStore()
@@ -337,21 +210,16 @@ div {
   }
 }
 
-/* Responsive line clamp */
-.line-clamp-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+/* Responsive grid */
+@media (max-width: 1024px) {
+  .lg\:grid-cols-3 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
-@media (max-width: 768px) {
-  .grid-cols-2 {
+@media (max-width: 640px) {
+  .md\:grid-cols-2 {
     grid-template-columns: 1fr;
-  }
-
-  .md\:grid-cols-4 {
-    grid-template-columns: 2fr 2fr;
   }
 }
 </style>

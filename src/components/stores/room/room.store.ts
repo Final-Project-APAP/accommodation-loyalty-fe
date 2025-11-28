@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { defineStore } from 'pinia'
-import { toast } from 'vue-sonner' // ✅ Import vue-sonner
+import { toast } from 'vue-sonner'
+import { getAuthHeaders } from '@/components/utils/auth' // ✅ ADD THIS
 import type { BaseResponseDTO } from '@/components/interfaces/common.response.interface'
 
 // ✅ Interface sesuai backend CreateRoomMaintenanceDTO
@@ -48,11 +49,15 @@ export const useRoomStore = defineStore('room', () => {
 
       const url = `${API_BASE_URL}/property/maintenance/add`
       
+      // ✅ ADD: Get auth headers
+      const headers = getAuthHeaders()
+      console.log('🔐 Auth headers:', { 
+        'Authorization': headers['Authorization'] ? `Bearer ${headers['Authorization'].substring(0, 20)}...` : 'MISSING'
+      })
+
       const response = await fetch(url, {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        headers,  // ✅ USE auth headers
         body: JSON.stringify(requestData)
       })
 

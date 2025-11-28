@@ -19,13 +19,19 @@ import CreateAccommodationBookingFromRoomView from '../views/accommodationbookin
 import StatisticChartView from '../views/statistic/StatisticChartView.vue'
 
 // ✅ Review Views
-import ReviewPropertyView from '@/components/views/review/ReviewPropertyView.vue'
+import ReviewPropertyListView from '@/components/views/review/ReviewPropertyListView.vue'
 import ReviewCustomerView from '@/components/views/review/ReviewCustomerView.vue'
 import ReviewDetailsView from '@/components/views/review/ReviewDetailsView.vue'
 import CreateReviewView from '@/components/views/review/CreateReviewView.vue'
 
 import LoginView from '@/components/views/auth/LoginView.vue'
 import AccesDeniedView from '../views/error/AccesDeniedView.vue'
+
+// Coupon Views
+import CouponView from '@/components/views/coupon/CouponView.vue'
+import CreateCouponView from '@/components/views/coupon/CreateCouponView.vue'
+import DetailCouponView from '@/components/views/coupon/DetailCouponView.vue'
+import UpdateCouponView from '@/components/views/coupon/UpdateCouponView.vue'
 
 const routes: RouteRecordRaw[] = [
   // Home/Main Route
@@ -131,9 +137,9 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, role: ['CUSTOMER'] }
   },
   {
-    path: '/reviews/property',
-    name: 'ReviewProperty',
-    component: ReviewPropertyView,
+    path: '/reviews/property/:id',
+    name: 'ReviewPropertyList',
+    component: ReviewPropertyListView,
     // ✅ Backend: hasAnyRole("ACCOMMODATION_OWNER", "SUPERADMIN", "CUSTOMER")
     meta: { requiresAuth: true, role: ['ACCOMMODATION_OWNER', 'SUPERADMIN', 'CUSTOMER'] }
   },
@@ -142,7 +148,7 @@ const routes: RouteRecordRaw[] = [
     name: 'ReviewCustomer',
     component: ReviewCustomerView,
     // ✅ Backend: hasAnyRole("ACCOMMODATION_OWNER", "SUPERADMIN", "CUSTOMER")
-    meta: { requiresAuth: true, role: ['ACCOMMODATION_OWNER', 'SUPERADMIN', 'CUSTOMER'] }
+    meta: { requiresAuth: true, role: ['SUPERADMIN', 'CUSTOMER'] }
   },
   {
     path: '/reviews/:reviewId',
@@ -161,6 +167,47 @@ const routes: RouteRecordRaw[] = [
     component: StatisticChartView,
     // ✅ Backend: ACCOMMODATION_OWNER, SUPERADMIN only (tidak di WebSecurityConfig, tapi logical)
     meta: { requiresAuth: true, role: ['ACCOMMODATION_OWNER', 'SUPERADMIN'] }
+  },
+
+  // =====================================================
+  // ✅ COUPON ROUTES - Backend: CUSTOMER (purchase/use), SUPERADMIN (create/update)
+  // =====================================================
+  {
+    path: '/coupon',
+    name: 'CouponList',
+    component: CouponView,
+    // ✅ Backend: hasAnyRole("CUSTOMER", "SUPERADMIN")
+    meta: { requiresAuth: true, role: ['CUSTOMER', 'SUPERADMIN'] }
+  },
+  {
+    path: '/coupon/create',
+    name: 'CreateCoupon',
+    component: CreateCouponView,
+    // ✅ Backend: hasRole("SUPERADMIN")
+    meta: { requiresAuth: true, role: ['SUPERADMIN'] }
+  },
+  {
+    path: '/coupon/edit/:couponId',
+    name: 'EditCoupon',
+    component: UpdateCouponView,
+    // ✅ Backend: hasRole("SUPERADMIN")
+    meta: { requiresAuth: true, role: ['SUPERADMIN'] }
+  },
+  {
+  path: '/coupon/purchased',
+  name: 'PurchasedCoupons',
+  component: () => import('@/components/views/coupon/PurchasedCouponView.vue'),
+  meta: { 
+    requiresAuth: true, 
+    role: ['CUSTOMER'] 
+    }
+  },
+  {
+    path: '/coupon/:couponId',
+    name: 'CouponDetail',
+    component: DetailCouponView,
+    // ✅ Backend: hasAnyRole("CUSTOMER", "SUPERADMIN")
+    meta: { requiresAuth: true, role: ['CUSTOMER', 'SUPERADMIN'] }
   },
 
   // =====================================================

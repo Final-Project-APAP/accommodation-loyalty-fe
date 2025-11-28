@@ -13,7 +13,9 @@ export interface CreatePropertyRequest {
 export interface UpdatePropertyRequest {
   propertyId: string;
   propertyName: string; // ✅ Update to match backend
+  propertyType: number; // ✅ ADD: Can update type now
   address: string;
+  province: number; // ✅ ADD: Can update province now
   description: string;
   roomTypes: UpdateRoomTypeRequest[]; // ✅ Add room types for update
 }
@@ -72,6 +74,8 @@ export interface RoomForProperty {
 export interface PropertyDetailUpdateResponse {
   propertyId: string;
   propertyName: string; // ✅ Match backend response
+  type: number; // ✅ ADD: Include type
+  province: number; // ✅ ADD: Include province
   address: string;
   description: string;
   roomTypes: RoomTypeDetailResponse[]; // ✅ Match backend

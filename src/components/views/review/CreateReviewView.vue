@@ -70,33 +70,6 @@
         <!-- Form Body -->
         <div class="p-8">
           <form @submit.prevent="handleSubmit" class="space-y-8">
-            <!-- Overall Rating Section -->
-            <div class="border-b border-gray-200 pb-8">
-              <h3 class="text-lg font-bold text-gray-900 mb-6">Overall Rating</h3>
-              
-              <div class="flex items-center gap-4">
-                <label class="text-gray-700 font-medium">How was your overall experience?</label>
-                <div class="flex gap-2">
-                  <button
-                    v-for="star in 5"
-                    :key="`overall-${star}`"
-                    type="button"
-                    @click="formData.overallRating = star"
-                    class="text-3xl transition-all duration-200 hover:scale-125"
-                    :class="star <= formData.overallRating ? 'text-yellow-400' : 'text-gray-300'"
-                  >
-                    <i class="fas fa-star"></i>
-                  </button>
-                </div>
-                <span v-if="formData.overallRating > 0" class="ml-4 text-lg font-semibold text-gray-900">
-                  {{ formData.overallRating }}/5 - {{ getRatingText(formData.overallRating) }}
-                </span>
-              </div>
-
-              <p v-if="errors.overallRating" class="text-red-600 text-sm mt-2">
-                <i class="fas fa-exclamation-circle mr-2"></i>{{ errors.overallRating }}
-              </p>
-            </div>
 
             <!-- Detailed Ratings Section -->
             <div class="border-b border-gray-200 pb-8">
@@ -292,7 +265,6 @@ const formError = ref<string | null>(null)
 const showSuccess = ref(false)
 
 const formData = ref({
-  overallRating: 0,
   cleanliness: 0,
   facility: 0,
   service: 0,
@@ -301,7 +273,6 @@ const formData = ref({
 })
 
 const errors = ref({
-  overallRating: '',
   ratings: '',
   comment: ''
 })
@@ -309,7 +280,6 @@ const errors = ref({
 // Computed
 const isFormValid = computed(() => {
   return (
-    formData.value.overallRating > 0 &&
     formData.value.cleanliness > 0 &&
     formData.value.facility > 0 &&
     formData.value.service > 0 &&
@@ -330,17 +300,12 @@ const getRatingText = (rating: number): string => {
 
 const validateForm = (): boolean => {
   errors.value = {
-    overallRating: '',
     ratings: '',
     comment: ''
   }
 
   let isValid = true
 
-  if (formData.value.overallRating === 0) {
-    errors.value.overallRating = 'Please select an overall rating'
-    isValid = false
-  }
 
   if (
     formData.value.cleanliness === 0 ||

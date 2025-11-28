@@ -101,7 +101,7 @@
               @update:model-value="(value) => { roomType.facility = value; emitUpdate() }"
               label="Facility"
               :required="true"
-              maxlength="255"
+              :maxlength="255"
               placeholder="e.g., WiFi, AC, TV"
             />
 
@@ -113,7 +113,7 @@
               type="number"
               label="Capacity (persons)"
               :required="true"
-              min="1"
+              :min="1"
             />
 
             <!-- Price -->
@@ -124,7 +124,7 @@
               type="number"
               label="Price per Night (IDR)"
               :required="true"
-              min="0"
+              :min="0"
             />
 
             <!-- Floor -->
@@ -135,7 +135,7 @@
               type="number"
               label="Floor"
               :required="true"
-              min="1"
+              :min="1"
             />
 
             <!-- Unit -->
@@ -146,7 +146,7 @@
               type="number"
               label="Unit Number"
               :required="true"
-              min="1"
+              :min="1"
             />
           </div>
 
@@ -158,8 +158,8 @@
               @update:model-value="(value) => { roomType.description = value; emitUpdate() }"
               label="Description"
               :required="true"
-              maxlength="500"
-              rows="3"
+              :maxlength="500"
+              :rows="3"
               placeholder="Describe the room features, amenities, etc."
             />
           </div>

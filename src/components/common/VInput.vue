@@ -5,6 +5,10 @@ withDefaults(defineProps<{
   type?: string;
   name?: string;
   modelValue: string | number; // ✅ Support both string and number
+  placeholder?: string;
+  min?: number;
+  max?: number;
+  maxlength?: number;
 }>(), {
   type: 'text',
   modelValue: '',

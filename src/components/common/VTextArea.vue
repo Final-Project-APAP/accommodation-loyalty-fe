@@ -4,8 +4,13 @@ withDefaults(defineProps<{
   label?: string | null;
   name?: string;
   modelValue: string;
+  placeholder?: string;
+  rows?: number;
+  maxlength?: number;
 }>(), {
   modelValue: '',
+  placeholder: '',
+  rows: 4,
 });
 
 const emit = defineEmits(['update:modelValue'])

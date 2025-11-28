@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { toast } from 'vue-sonner'
 import { getAuthHeaders } from '@/components/utils/auth'  // ✅ ADD
 import type { 
@@ -26,6 +26,12 @@ export const useReviewStore = defineStore('review', () => {
     return sum / reviews.value.length
   })
 
+  const sortedReviews = computed(() => {
+    console.log('🔍 Computing sortedReviews:')
+    console.log('  📊 reviewStore.reviews.length:', reviews.value.length)
+    console.log('  📊 reviewStore.reviews:', reviews.value)
+  })
+
   // ✅ Helper Functions
   const setLoading = (state: boolean) => {
     isLoading.value = state
@@ -46,18 +52,16 @@ export const useReviewStore = defineStore('review', () => {
     try {
       return {
         reviewId: data.reviewId || '',
-        bookingId: data.bookingId || '',
-        customerId: data.customerId || '',
-        propertyId: data.propertyId || '',
+        accommodationId: data.accommodationId || '',
         overallRating: data.overallRating || 0,
         cleanliness: data.cleanliness || 0,
         facility: data.facility || 0,
         service: data.service || 0,
         value: data.value || 0,
         comment: data.comment || '',
+        customerId: data.customerId || '',
+        propertyId: data.propertyId || '',
         createdDate: data.createdDate || new Date().toISOString(),
-        updatedDate: data.updatedDate,
-        deletedDate: data.deletedDate
       } as ReviewResponse
     } catch (err) {
       console.error('❌ Error parsing review response:', err, data)
@@ -415,6 +419,7 @@ export const useReviewStore = defineStore('review', () => {
     hasReviews,
     totalReviews,
     averageRating,
+    sortedReviews,
 
     // Actions
     clearError,

@@ -37,7 +37,7 @@
             v-model="roomType.facility"
             label="Facility"
             :required="true"
-            maxlength="255"
+            :maxlength="255"
             placeholder="Enter facility details"
           />
 
@@ -49,7 +49,7 @@
             type="number"
             label="Capacity"
             :required="true"
-            min="1"
+            :min="1"
           />
 
           <!-- Price -->
@@ -60,7 +60,7 @@
             type="number"
             label="Price (IDR)"
             :required="true"
-            min="0"
+            :min="1"
           />
         </div>
 
@@ -71,8 +71,8 @@
             v-model="roomType.description"
             label="Description"
             :required="true"
-            maxlength="500"
-            rows="3"
+            :maxlength="500"
+            :rows="3"
             placeholder="Enter room type description"
           />
         </div>

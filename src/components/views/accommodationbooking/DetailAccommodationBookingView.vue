@@ -60,7 +60,7 @@
 
           <!-- ✅ Action Buttons with proper loading state -->
           <div class="mt-4 lg:mt-0 lg:ml-6 flex flex-col gap-3">
-            <!-- ✅ ADD: Give Review Button -->
+            <!-- ✅ Give Review Button - WITH REVIEW CHECK -->
             <router-link
               v-if="canGiveReview"
               :to="{ name: 'CreateReview', query: { bookingId: booking.bookingId } }"
@@ -71,12 +71,11 @@
 
             <!-- ✅ Tooltip jika tidak bisa give review -->
             <div
-              v-else-if="booking.bookingStatus === 1 && !isCheckoutPassed"
-              class="text-xs text-gray-500 text-center px-2"
-              :title="`Available after checkout on ${formatDate(booking.checkOutDate)}`"
+              v-else-if="reviewStatusMessage"
+              class="text-xs text-gray-500 text-center px-2 py-2 bg-gray-50 border border-gray-200 rounded-lg"
             >
               <i class="fas fa-info-circle mr-1"></i>
-              Review available after checkout
+              {{ reviewStatusMessage }}
             </div>
 
             <!-- Other Action Buttons -->
@@ -211,6 +210,7 @@
 import { ref, onMounted, computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { useAccommodationBookingStore } from '@/components/stores/accommodationbooking/accommodationbooking.store'
+import { useReviewStore } from '@/components/stores/review/review.store'  // ✅ ADD
 import BookingActionButtons from '@/components/accommodationbooking/BookingActionButtons.vue'
 import BookingStatusBadge from '@/components/accommodationbooking/BookingStatusBadge.vue'
 import type { AccommodationBookingDetailResponse } from '@/components/interfaces/accommodationbooking.interface'
@@ -220,17 +220,19 @@ import { toast } from 'vue-sonner'
 const route = useRoute()
 const router = useRouter()
 
-// Store
+// Stores
 const bookingStore = useAccommodationBookingStore()
+const reviewStore = useReviewStore()  // ✅ ADD
 
 // State
 const booking = ref<AccommodationBookingDetailResponse | null>(null)
 const isRefreshing = ref(false)
+const isLoadingReviews = ref(false)  // ✅ ADD
 
 // ✅ Computed untuk loading states
 const isLoading = computed(() => bookingStore.loading && !isRefreshing.value)
 
-// ✅ ADD: Check if checkout date has passed
+// ✅ Check if checkout date has passed
 const isCheckoutPassed = computed(() => {
   if (!booking.value) return false
   
@@ -244,23 +246,70 @@ const isCheckoutPassed = computed(() => {
   return checkoutDate < today
 })
 
-// ✅ ADD: Check if user can give review
-// Status harus 1 (CONFIRMED) dan checkout date sudah lewat
+// ✅ ADD: Check if review sudah ada untuk booking ini
+const hasExistingReview = computed(() => {
+  if (!booking.value) return false
+  
+  console.log('🔍 Checking existing reviews:')
+  console.log('  📊 Total reviews in store:', reviewStore.reviews.length)
+  console.log('  🆔 Current booking ID:', booking.value.bookingId)
+  
+  // Cek apakah ada review dengan booking id yang sama
+  const existingReview = reviewStore.reviews.find(review => {
+    console.log('  📝 Checking review:', {
+      reviewId: review.reviewId.substring(0, 8),
+      accommodationId: review.accommodationId,
+      customerId: review.customerId,
+      propertyId: review.propertyId
+    })
+    
+    return review.accommodationId === booking.value?.bookingId
+  })
+  
+  if (existingReview) {
+    console.log('✅ Found existing review:', existingReview.reviewId.substring(0, 8))
+    return true
+  }
+  
+  console.log('❌ No existing review found')
+  return false
+})
+
+// ✅ Check if user can give review
 const canGiveReview = computed(() => {
   if (!booking.value) return false
   
   const isStatus1 = booking.value.bookingStatus === 1
-  const hasCheckoutPassed = isCheckoutPassed.value
+  const checkoutPassed = isCheckoutPassed.value
+  const noExistingReview = !hasExistingReview.value  // ✅ ADD check
   
   console.log('🔍 Review eligibility check:', {
     bookingStatus: booking.value.bookingStatus,
     isStatus1,
     checkoutDate: booking.value.checkOutDate,
-    isCheckoutPassed: hasCheckoutPassed,
-    canReview: isStatus1 && hasCheckoutPassed
+    isCheckoutPassed: checkoutPassed,
+    hasExistingReview: hasExistingReview.value,
+    noExistingReview,
+    canReview: isStatus1 && checkoutPassed && noExistingReview  // ✅ Updated logic
   })
   
-  return isStatus1 && hasCheckoutPassed
+  return isStatus1 && checkoutPassed && noExistingReview
+})
+
+// ✅ ADD: Helper untuk cek review status message
+const reviewStatusMessage = computed(() => {
+  if (!booking.value) return ''
+  
+  if (!isStatus1) return 'Review available for confirmed bookings only'
+  if (!isCheckoutPassed.value) return `Review available after checkout on ${formatDate(booking.value.checkOutDate)}`
+  if (hasExistingReview.value) return 'Review already submitted for this property'
+  
+  return ''
+})
+
+// ✅ ADD: Check if status is 1
+const isStatus1 = computed(() => {
+  return booking.value?.bookingStatus === 1
 })
 
 // Methods
@@ -278,10 +327,33 @@ const fetchBookingDetails = async () => {
       bookingId: result.bookingId,
       status: result.bookingStatus,
       checkoutDate: result.checkOutDate,
-      canReview: canGiveReview.value
     })
+
+    // ✅ ADD: Load reviews untuk check existing review
+    await loadCustomerReviews(result.customerId)
+    
   } catch (error) {
     console.error('Failed to fetch booking details:', error)
+  }
+}
+
+// ✅ ADD: Load reviews by customer ID
+const loadCustomerReviews = async (customerId: string) => {
+  try {
+    isLoadingReviews.value = true
+    console.log('📚 Loading reviews for customer:', customerId)
+    
+    await reviewStore.getAllReviewsByCustomerId(customerId)
+    
+    console.log('✅ Reviews loaded:', {
+      total: reviewStore.reviews.length,
+      hasReview: hasExistingReview.value
+    })
+  } catch (error) {
+    console.error('Failed to load customer reviews:', error)
+    // Don't show error toast - ini adalah background check
+  } finally {
+    isLoadingReviews.value = false
   }
 }
 
@@ -305,6 +377,9 @@ const refreshBookingData = async () => {
     
     if (result) {
       booking.value = result
+      
+      // ✅ Refresh reviews juga
+      await loadCustomerReviews(result.customerId)
       
       console.log('✅ Booking data refreshed successfully:', {
         bookingId: result.bookingId,
@@ -333,7 +408,7 @@ const goBack = () => {
   router.back()
 }
 
-// ✅ Event Handlers untuk action success
+// Event Handlers
 const handlePaymentSuccess = async () => {
   console.log('🎉 Payment successful - refreshing data...')
   toast.success('Payment processed! Updating booking data...')
@@ -369,7 +444,6 @@ const formatCurrency = (amount: number): string => {
   }).format(amount)
 }
 
-// ✅ ADD: Simple date formatter untuk tooltip
 const formatDate = (dateString: string): string => {
   try {
     const date = new Date(dateString)

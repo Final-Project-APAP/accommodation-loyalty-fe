@@ -35,7 +35,7 @@
     </button>
 
     <!-- Refund Button -->
-    <button
+    <!-- <button
       v-if="canRefund"
       @click="showRefundModal = true"
       :disabled="loading"
@@ -49,7 +49,7 @@
         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
       </svg>
       Refund
-    </button>
+    </button> -->
 
     <!-- Cancel Button -->
     <button
@@ -211,78 +211,6 @@
         </div>
       </div>
     </Teleport>
-
-    <!-- ✅ Refund Confirmation Modal - Same Style as DeletePropertyButton -->
-    <Teleport to="body">
-      <div
-        v-if="showRefundModal"
-        class="fixed inset-0 z-50 flex items-center justify-center p-4"
-        style="background-color: rgba(0, 0, 0, 0.3);"
-        @click.self="showRefundModal = false"
-      >
-        <div 
-          class="bg-white rounded-lg shadow-xl w-full max-w-md transform transition-all duration-200 ease-out"
-          :class="{ 'scale-100 opacity-100': showRefundModal, 'scale-95 opacity-0': !showRefundModal }"
-          @click.stop
-        >
-          <!-- Modal Header -->
-          <div class="bg-blue-600 text-white px-6 py-4 rounded-t-lg">
-            <div class="flex justify-between items-center">
-              <h3 class="text-lg font-semibold">Process Refund?</h3>
-              <button
-                @click="showRefundModal = false"
-                class="text-white hover:text-gray-300 transition-colors p-1 rounded-full hover:bg-blue-700"
-                :disabled="actionLoading"
-              >
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
-                </svg>
-              </button>
-            </div>
-          </div>
-
-          <!-- Modal Body -->
-          <div class="p-6">
-            <!-- Icon & Message -->
-            <div class="flex items-center mb-6">
-              <div class="flex-shrink-0 w-12 h-12 rounded-full bg-blue-100 flex items-center justify-center">
-                <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"></path>
-                </svg>
-              </div>
-              <div class="ml-4">
-                <p class="text-gray-700">Refund amount: <span class="font-semibold text-blue-600">{{ refundAmount }}</span></p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Modal Footer -->
-          <div class="bg-gray-50 px-6 py-4 rounded-b-lg flex justify-end space-x-3 border-t">
-            <button
-              @click="showRefundModal = false"
-              :disabled="actionLoading"
-              class="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2"
-            >
-              No
-            </button>
-            <button
-              @click="confirmRefund"
-              :disabled="actionLoading"
-              class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2"
-            >
-              <span v-if="actionLoading" class="flex items-center">
-                <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                  <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                  <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 718-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 714 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                </svg>
-                Processing...
-              </span>
-              <span v-else>Yes</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </Teleport>
   </div>
 </template>
 
@@ -324,7 +252,7 @@ const showRefundModal = ref(false)
 
 // Computed - Button visibility logic
 const canUpdate = computed(() => {
-  return props.bookingStatus === 0 || props.bookingStatus === 1
+  return props.bookingStatus === 0
 })
 
 const canPay = computed(() => {
@@ -332,7 +260,7 @@ const canPay = computed(() => {
 })
 
 const canCancel = computed(() => {
-  return props.bookingStatus === 0 || props.bookingStatus === 1 || props.bookingStatus === 3
+  return props.bookingStatus === 0
 })
 
 const canRefund = computed(() => {
@@ -405,27 +333,27 @@ const confirmCancel = async () => {
 }
 
 // ✅ Updated Confirm Refund Handler
-const confirmRefund = async () => {
-  try {
-    actionLoading.value = true
-    console.log('💰 Requesting refund for booking:', props.bookingId)
+// const confirmRefund = async () => {
+//   try {
+//     actionLoading.value = true
+//     console.log('💰 Requesting refund for booking:', props.bookingId)
     
-    await bookingStore.refundBooking(props.bookingId)
+//     await bookingStore.refundBooking(props.bookingId)
     
-    showRefundModal.value = false
-    console.log('✅ Refund requested successfully')
+//     showRefundModal.value = false
+//     console.log('✅ Refund requested successfully')
     
-    // ✅ Emit events untuk notify parent
-    emit('refundSuccess')
-    emit('actionCompleted')
+//     // ✅ Emit events untuk notify parent
+//     emit('refundSuccess')
+//     emit('actionCompleted')
     
-  } catch (error) {
-    console.error('❌ Refund request failed:', error)
-    showRefundModal.value = false
-  } finally {
-    actionLoading.value = false
-  }
-}
+//   } catch (error) {
+//     console.error('❌ Refund request failed:', error)
+//     showRefundModal.value = false
+//   } finally {
+//     actionLoading.value = false
+//   }
+// }
 </script>
 
 <!-- Add the same style section as DeletePropertyButton -->

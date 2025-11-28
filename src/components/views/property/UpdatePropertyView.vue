@@ -70,6 +70,8 @@ const propertyData = ref<PropertyDetailUpdateResponse | null>(null)
 const form = ref<UpdatePropertyRequest>({
   propertyId: '',
   propertyName: '',
+  propertyType: 0,
+  province: 0,
   address: '',
   description: '',
   roomTypes: []
@@ -108,6 +110,8 @@ watch(propertyData, (newProperty) => {
     const newForm = {
       propertyId: newProperty.propertyId || '',
       propertyName: newProperty.propertyName || '',
+      propertyType: newProperty.type || 0,
+      province: newProperty.province || 0,
       address: newProperty.address || '',
       description: newProperty.description || '',
       roomTypes: (newProperty.roomTypes || []).map(rt => ({

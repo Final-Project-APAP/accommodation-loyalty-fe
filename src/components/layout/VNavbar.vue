@@ -10,41 +10,24 @@ const authStore = useAuthStore()
 const PROFILE_URL = import.meta.env.VITE_PROFILE_URL
 const SELF_URL = import.meta.env.VITE_SELF_URL
 
-onMounted(() => {
-  authStore.initializeAuth()
-})
-
-// ✅ Helper: Check jika user punya role tertentu
+// ✅ Helper: Check role
 const hasRole = (roles: string[]): boolean => {
   if (!authStore.user) return false
   return roles.includes(authStore.user.role)
 }
 
-// ✅ Helper: Check jika accommodation owner
 const isAccommodationOwner = (): boolean => {
   return hasRole(['ACCOMMODATION_OWNER', 'SUPERADMIN'])
 }
 
-// ✅ Helper: Check jika customer
 const isCustomer = (): boolean => {
   return hasRole(['CUSTOMER'])
 }
 
-window.addEventListener('message', (event) => {
-  if (event.data.type === 'LOGIN_SUCCESS') {
-    const { token, user } = event.data.data
-    
-    // Simpan di localStorage service ini
-    localStorage.setItem('token', token)
-    localStorage.setItem('user', JSON.stringify(user))
-    
-    // Redirect atau update UI
-    window.location.href = '/'
-  }
-})
-
+// ✅ Redirect ke login di service profile
 const goToLogin = () => {
-  window.location.href = `${PROFILE_URL}?redirect=${encodeURIComponent(SELF_URL)}`
+  // Parameter 'redirect' untuk redirect balik ke b.com setelah login
+  window.location.href = `${PROFILE_URL}/login?redirect=${encodeURIComponent(SELF_URL)}`
 }
 
 const logout = () => {
@@ -109,6 +92,26 @@ const logout = () => {
             title="Your Reviews"
           >
             <i class="fas fa-bookmark mr-2"></i>My Reviews
+          </RouterLink>
+
+          <RouterLink 
+            v-if="authStore.isAuthenticated && hasRole(['SUPERADMIN', 'CUSTOMER'])"
+            to="/coupon" 
+            class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors"
+            :class="{ 'text-blue-600': route.path === '/coupon' }"
+            title="Coupons"
+          >
+            <i class="fas fa-bookmark mr-2"></i>Coupons
+          </RouterLink>
+
+          <RouterLink 
+            v-if="authStore.isAuthenticated && isCustomer()"
+            to="/coupon/purchased" 
+            class="text-sm font-medium text-gray-700 hover:text-blue-600 transition-colors"
+            :class="{ 'text-blue-600': route.path === '/coupon/purchased' }"
+            title="Your Coupons"
+          >
+            <i class="fas fa-bookmark mr-2"></i>My Coupons
           </RouterLink>
 
           <!-- Auth Section -->

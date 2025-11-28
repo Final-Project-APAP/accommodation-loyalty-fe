@@ -41,6 +41,21 @@
       </div>
     </div>
 
+    <VSelect
+        id="province"
+        v-model="localFilters.province"
+        label="Province"
+      >
+        <option value="">All Provinces</option>
+        <option 
+          v-for="province in provinceStore.provinces" 
+          :key="province.code"
+          :value="province.code"
+        >
+          {{ province.name }}
+        </option>
+    </VSelect>
+
     <!-- Action Buttons -->
     <div class="flex justify-between items-center mt-6">
       <button

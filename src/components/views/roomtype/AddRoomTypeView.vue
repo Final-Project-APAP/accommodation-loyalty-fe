@@ -26,7 +26,7 @@ const getPropertyId = (): string => {
   return route.params.propertyId as string
 }
 
-// ✅ Extract property type from property ID prefix
+// ✅ Extract property type from property ID prefix (as fallback only)
 const getPropertyTypeFromId = (propertyId: string): number => {
   const prefix = propertyId.substring(0, 3).toUpperCase()
   
@@ -48,15 +48,33 @@ const getPropertyTypeFromId = (propertyId: string): number => {
   }
 }
 
-// ✅ Computed property type from property ID
+// ✅ Computed property type - prefer API response over extracted
+const propertyTypeFromAPI = computed(() => {
+  return roomTypeStore.currentProperty?.propertyType || 0
+})
+
+// ✅ Computed property type from property ID (fallback)
 const propertyTypeFromId = computed(() => {
   const propertyId = getPropertyId()
   return getPropertyTypeFromId(propertyId)
 })
 
+// ✅ Use API type first, fallback to extracted type
+const propertyType = computed(() => {
+  const apiType = propertyTypeFromAPI.value
+  if (apiType > 0) {
+    console.log('✅ Using propertyType from API:', apiType)
+    return apiType
+  }
+  
+  const extractedType = propertyTypeFromId.value
+  console.log('⚠️ Using fallback propertyType from ID:', extractedType)
+  return extractedType
+})
+
 // ✅ Computed property type display name
 const propertyTypeDisplayName = computed(() => {
-  switch (propertyTypeFromId.value) {
+  switch (propertyType.value) {
     case 1: return 'Hotel'
     case 2: return 'Villa'
     case 3: return 'Apartment'
@@ -83,12 +101,10 @@ const loadPropertyData = async () => {
   try {
     error.value = ''
     const propertyId = getPropertyId()
-    const extractedType = getPropertyTypeFromId(propertyId)
     
     console.log('🚀 Loading property data for room type:', {
       propertyId,
-      extractedType,
-      typeDisplayName: propertyTypeDisplayName.value
+      extractedType: propertyTypeFromId.value
     })
     
     await roomTypeStore.fetchPropertyForRoomType(propertyId)
@@ -97,18 +113,18 @@ const loadPropertyData = async () => {
       throw new Error('Property not found')
     }
     
-    console.log('✅ Property loaded:', {
+    console.log('✅ Property loaded from API:', {
       id: roomTypeStore.currentProperty.propertyId,
       name: roomTypeStore.currentProperty.propertyName,
-      typeFromAPI: roomTypeStore.currentProperty.type,
-      typeFromID: extractedType
+      propertyType: roomTypeStore.currentProperty.propertyType, // ✅ CHANGED: type -> propertyType
+      extractedType: propertyTypeFromId.value
     })
     
-    // ✅ Verify if API type matches extracted type
-    if (roomTypeStore.currentProperty.type !== extractedType) {
+    // ✅ Verify if API propertyType matches extracted type
+    if (roomTypeStore.currentProperty.propertyType !== propertyTypeFromId.value) {
       console.warn('⚠️ Property type mismatch:', {
-        apiType: roomTypeStore.currentProperty.type,
-        extractedType: extractedType
+        apiPropertyType: roomTypeStore.currentProperty.propertyType,
+        extractedType: propertyTypeFromId.value
       })
     }
     
@@ -140,7 +156,7 @@ const loadPropertyDataWithFallback = async () => {
       roomTypeStore.currentProperty = {
         propertyId: propertyId,
         propertyName: `Property ${propertyId}`,
-        type: extractedType,
+        propertyType: extractedType, // ✅ CHANGED: type -> propertyType
         activeStatus: 1,
         address: 'Loading...',
         description: 'Loading...',
@@ -163,7 +179,10 @@ const handleSubmit = async () => {
     error.value = ''
     
     const propertyId = getPropertyId()
+    // ✅ UPDATED: Use computed propertyType that prefers API response
+    const finalPropertyType = propertyType.value
     
+    // ✅ UPDATED: Map room types to CreateRoomTypeRequest
     const roomTypesForAPI: CreateRoomTypeRequest[] = roomTypes.value.map(rt => ({
       name: rt.name,
       price: rt.price,
@@ -174,12 +193,18 @@ const handleSubmit = async () => {
       unit: rt.unit
     }))
     
+    // ✅ UPDATED: Include propertyType in request
     const requestData: AddRoomTypesToPropertyRequest = {
       propertyId,
+      propertyType: finalPropertyType, // ✅ Use propertyType from API
       roomTypes: roomTypesForAPI
     }
     
     console.log('🚀 Submitting room types:', requestData)
+    
+    if (!finalPropertyType || finalPropertyType === 0) {
+      throw new Error('Property type is required. Could not determine from property ID or API.')
+    }
     
     await roomTypeStore.addRoomTypesToProperty(requestData)
     console.log('✅ Room types added successfully')
@@ -201,7 +226,6 @@ const goBack = () => {
 // Load data on mount
 onMounted(async () => {
   await loadPropertyData()
-  // atau gunakan loadPropertyDataWithFallback() jika mau fallback
 })
 </script>
 
@@ -242,7 +266,7 @@ onMounted(async () => {
       </div>
 
       <!-- Form -->
-      <div v-else-if="roomTypeStore.currentProperty || propertyTypeFromId > 0" class="bg-white rounded-lg shadow-sm p-8">
+      <div v-else-if="roomTypeStore.currentProperty || propertyType > 0" class="bg-white rounded-lg shadow-sm p-8">
         <!-- Header -->
         <div class="mb-8">
           <h1 class="text-3xl font-bold text-blue-600 mb-2">
@@ -261,10 +285,11 @@ onMounted(async () => {
         <div class="bg-blue-50 p-3 rounded mb-6 text-sm space-y-1">
           <div><strong>Debug Info:</strong></div>
           <div>Property ID: <strong>{{ getPropertyId() }}</strong></div>
-          <div>Extracted Type: <strong>{{ propertyTypeFromId }}</strong> ({{ propertyTypeDisplayName }})</div>
+          <div>Extracted Type (from ID): <strong>{{ propertyTypeFromId }}</strong></div>
           <div v-if="roomTypeStore.currentProperty">
-            API Type: <strong>{{ roomTypeStore.currentProperty.type }}</strong>
+            API propertyType: <strong>{{ roomTypeStore.currentProperty.propertyType }}</strong>
           </div>
+          <div>Final propertyType (used): <strong>{{ propertyType }}</strong> ({{ propertyTypeDisplayName }})</div>
           <div>Room Types Count: <strong>{{ roomTypes.length }}</strong></div>
         </div>
 
@@ -279,10 +304,10 @@ onMounted(async () => {
         </div>
 
         <form @submit.prevent="handleSubmit" class="space-y-6">
-          <!-- ✅ Use extracted property type as fallback -->
+          <!-- ✅ Use propertyType from API first, fallback to extracted -->
           <RoomTypesSection
             v-model="roomTypes"
-            :property-type="roomTypeStore.currentProperty?.type || propertyTypeFromId"
+            :property-type="propertyType"
           />
 
           <!-- Action Buttons -->

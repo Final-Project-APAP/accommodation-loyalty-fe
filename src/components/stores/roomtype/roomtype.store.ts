@@ -1,27 +1,14 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { toast } from 'vue-sonner' // ✅ Import vue-sonner
+import { toast } from 'vue-sonner'
+import { getAuthHeaders } from '@/components/utils/auth' // ✅ ADD THIS
 import type { 
   CreateRoomTypeRequest,
   AddRoomTypesToPropertyRequest,
-  RoomTypeResponse
+  RoomTypeResponse,
+  PropertyDetailForRoomType
 } from '@/components/interfaces/roomtype.interface'
 import type { BaseResponseDTO } from '@/components/interfaces/common.response.interface'
-
-// ✅ Define PropertyDetailForRoomType here or import from property interface
-interface PropertyDetailForRoomType {
-  propertyId: string;
-  propertyName: string;
-  type: number;
-  activeStatus: number;
-  address: string;
-  description: string;
-  ownerName: string;
-  ownerId: string;
-  province: number;
-  createdDate: string;
-  updatedAt: string;
-}
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api'
 
@@ -53,11 +40,16 @@ export const useRoomTypeStore = defineStore('roomtype', () => {
       const url = `${API_BASE_URL}/property/updateroom/${propertyId}`
       console.log('🚀 Fetching property for room type from:', url)
 
+      // ✅ ADD: Get auth headers
+      const headers = getAuthHeaders()
+      console.log('🔐 Auth headers:', { 
+        'Authorization': headers['Authorization'] ? `Bearer ${headers['Authorization'].substring(0, 20)}...` : 'MISSING',
+        'Content-Type': headers['Content-Type']
+      })
+
       const response = await fetch(url, {
         method: 'GET',
-        headers: {
-          'Content-Type': 'application/json'
-        }
+        headers  // ✅ USE auth headers
       })
 
       console.log('📡 Response status:', response.status)
@@ -80,10 +72,18 @@ export const useRoomTypeStore = defineStore('roomtype', () => {
 
       const data: BaseResponseDTO<PropertyDetailForRoomType> = await response.json()
       console.log('📊 Property detail for room type:', data)
+      console.log('📊 Response data.data:', data.data) // ✅ Debug log
 
       if (!data.data) {
         throw new Error('Property not found')
       }
+
+      // ✅ Log the propertyType we received
+      console.log('✅ Property type from API:', {
+        propertyType: data.data.propertyType,
+        propertyId: data.data.propertyId,
+        propertyName: data.data.propertyName
+      })
 
       currentProperty.value = data.data
 
@@ -110,27 +110,34 @@ export const useRoomTypeStore = defineStore('roomtype', () => {
     }
   }
 
-  const addRoomTypesToProperty = async (requestData: AddRoomTypesToPropertyRequest): Promise<RoomTypeResponse[]> => {
+  const addRoomTypesToProperty = async (
+    requestData: AddRoomTypesToPropertyRequest
+  ): Promise<RoomTypeResponse[]> => {
     try {
       setLoading(true)
       clearError()
 
       const url = `${API_BASE_URL}/property/updateroom`
       
-      // ✅ Request body sesuai AddRoomTypesToPropertyRequestDTO
+      // ✅ UPDATED: Include propertyType di request body
       const requestBody = {
         propertyId: requestData.propertyId,
+        propertyType: requestData.propertyType, // ✅ ADD: propertyType from backend DTO
         roomTypes: requestData.roomTypes
       }
 
       console.log('🚀 Adding room types to property at:', url)
       console.log('📤 Request body:', requestBody)
 
+      // ✅ ADD: Get auth headers
+      const headers = getAuthHeaders()
+      console.log('🔐 Auth headers:', { 
+        'Authorization': headers['Authorization'] ? `Bearer ${headers['Authorization'].substring(0, 20)}...` : 'MISSING'
+      })
+
       const response = await fetch(url, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json'
-        },
+        method: 'PUT',
+        headers,  // ✅ USE auth headers
         body: JSON.stringify(requestBody)
       })
 
@@ -161,7 +168,7 @@ export const useRoomTypeStore = defineStore('roomtype', () => {
 
       roomTypes.value = [...roomTypes.value, ...data.data]
 
-      // ✅ Success toast with detailed info
+      // ✅ Success toast
       const roomTypeCount = data.data.length
       const totalRooms = data.data.reduce((total, roomType) => total + (roomType.unit || 0), 0)
       const propertyName = currentProperty.value?.propertyName || 'Property'
@@ -183,7 +190,6 @@ export const useRoomTypeStore = defineStore('roomtype', () => {
       setError(message)
       console.error('❌ Error adding room types:', err)
 
-      // ✅ Error toast
       toast.error('Failed to Add Room Types', {
         description: message
       })

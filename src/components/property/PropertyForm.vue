@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, nextTick } from 'vue'
+import { ref, computed, watch, onMounted } from 'vue'
 import { useProvinceStore } from '@/components/stores/province/province.store'
-import type { CreatePropertyRequest, CreateRoomTypeInPropertyRequest, UpdatePropertyRequest, UpdateRoomTypeRequest } from '@/components/interfaces/property.interface'
+import { useAuthStore } from '@/components/stores/auth.store' 
+import type { CreatePropertyRequest, UpdatePropertyRequest } from '@/components/interfaces/property.interface'
 
-// Components
 import VInput from '@/components/common/VInput.vue'
 import VSelect from '@/components/common/VSelect.vue'
 import VTextArea from '@/components/common/VTextArea.vue'
@@ -39,14 +39,15 @@ const emit = defineEmits<{
   'cancel': []
 }>()
 
-// Store
+// Stores
 const provinceStore = useProvinceStore()
+const authStore = useAuthStore() // ✅ ADD: Get current user role
 
 // Reactive data
 const selectedProvinceCode = ref<string>('')
 const isInitialized = ref(false)
 
-// ✅ Fix initial form structure
+// ✅ UPDATED: Initialize form with type and province for update mode
 const localForm = ref<CreatePropertyRequest | UpdatePropertyRequest>(
   props.isUpdateMode 
     ? {
@@ -54,6 +55,8 @@ const localForm = ref<CreatePropertyRequest | UpdatePropertyRequest>(
         propertyName: '',
         address: '',
         description: '',
+        propertyType: 0,
+        province: 0,
         roomTypes: []
       } as UpdatePropertyRequest
     : {
@@ -68,46 +71,121 @@ const localForm = ref<CreatePropertyRequest | UpdatePropertyRequest>(
       } as CreatePropertyRequest
 )
 
-// ✅ Fix external changes watcher - prevent loops
+// ✅ Computed: Check if current user is ACCOMMODATION_OWNER
+const isCurrentUserAccommodationOwner = computed(() => {
+  return authStore.user?.role === 'ACCOMMODATION_OWNER'
+})
+
+// ✅ Computed: Check if current user is SUPERADMIN
+const isCurrentUserSuperAdmin = computed(() => {
+  return authStore.user?.role === 'SUPERADMIN'
+})
+
+// ✅ Computed: Determine if owner fields should be readonly
+const shouldOwnerFieldsBeReadonly = computed(() => {
+  // If create mode AND current user is ACCOMMODATION_OWNER, then readonly
+  // If create mode AND current user is SUPERADMIN, then editable (not readonly)
+  return !props.isUpdateMode && isCurrentUserAccommodationOwner.value
+})
+
+// Watch for external changes (from parent/API) - ✅ ENHANCED for prefill
 watch(() => props.modelValue, (newVal) => {
   if (newVal && !isInitialized.value) {
     console.log('🔄 Initial form setup with:', newVal)
     localForm.value = { ...newVal }
     
-    // Set province code for create mode
-    if (!props.isUpdateMode && 'province' in newVal && newVal.province > 0) {
+    // ✅ Set province code from API data (for both create & update)
+    if ('province' in newVal && newVal.province > 0) {
+      console.log('📍 Setting province from API:', newVal.province)
+      const provinceData = provinceStore.getProvinceByInteger(newVal.province)
+      if (provinceData) {
+        console.log('📍 Found province code:', provinceData.code)
+        selectedProvinceCode.value = provinceData.code
+      } else {
+        console.warn('⚠️ Province not found for integer:', newVal.province)
+      }
+    }
+    
+    // ✅ Prefill owner info if user is ACCOMMODATION_OWNER
+    if (!props.isUpdateMode && isCurrentUserAccommodationOwner.value) {
+      const createForm = newVal as CreatePropertyRequest
+      
+      // Auto-fill with current user data if empty
+      if (!createForm.ownerId && authStore.user?.id) {
+        createForm.ownerId = authStore.user.id
+        console.log('✅ Owner ID prefilled with current user:', authStore.user.id)
+      }
+      
+      if (!createForm.ownerName && authStore.user?.name) {
+        createForm.ownerName = authStore.user.name
+        console.log('✅ Owner Name prefilled with current user:', authStore.user.name)
+      }
+      
+      localForm.value = { ...createForm }
+    }
+    
+    // ✅ Prefill property type if provided
+    if ('type' in newVal && newVal.type > 0) {
+      console.log('📝 Property type prefilled:', newVal.type)
+    }
+    
+    isInitialized.value = true
+    console.log('✅ Form initialized:', {
+      province: (newVal as any).province,
+      selectedProvinceCode: selectedProvinceCode.value,
+      ownerName: (newVal as any).ownerName,
+      ownerId: (newVal as any).ownerId
+    })
+  } else if (newVal && isInitialized.value && JSON.stringify(newVal) !== JSON.stringify(localForm.value)) {
+    console.log('🔄 External form update:', newVal)
+    localForm.value = { ...newVal }
+    
+    // ✅ Also update province code if it changed
+    if ('province' in newVal && newVal.province > 0) {
       const provinceData = provinceStore.getProvinceByInteger(newVal.province)
       if (provinceData) {
         selectedProvinceCode.value = provinceData.code
       }
     }
-    
-    isInitialized.value = true
-  } else if (newVal && isInitialized.value && JSON.stringify(newVal) !== JSON.stringify(localForm.value)) {
-    console.log('🔄 External form update:', newVal)
-    localForm.value = { ...newVal }
   }
 }, { immediate: true, deep: true })
 
-// ✅ Remove automatic emit watcher to prevent loops
-// Only emit when user actually changes something
+// Emit update to parent
 const emitUpdate = () => {
   if (isInitialized.value) {
+    console.log('📤 Emitting update:', {
+      form: localForm.value,
+      selectedProvinceCode: selectedProvinceCode.value,
+      province: (localForm.value as any).province
+    })
     emit('update:modelValue', { ...localForm.value })
   }
 }
 
-// Watch province code changes (only for create mode)
+// ✅ Watch province code changes and update form
 watch(selectedProvinceCode, (newCode) => {
-  if (!props.isUpdateMode && 'province' in localForm.value && isInitialized.value) {
+  if (!isInitialized.value) {
+    console.log('⏳ Not initialized yet, skipping province code update')
+    return
+  }
+
+  console.log('📍 Province code changed:', newCode)
+  
+  if ('province' in localForm.value) {
     if (newCode) {
       const provinceInt = provinceStore.getProvinceIntegerByCode(newCode)
-      if (provinceInt !== null) {
-        (localForm.value as CreatePropertyRequest).province = provinceInt
+      console.log('📍 Converting code to integer:', { code: newCode, integer: provinceInt })
+      
+      if (provinceInt !== null && provinceInt !== undefined) {
+        (localForm.value as any).province = provinceInt
+        console.log('✅ Province set to:', provinceInt)
         emitUpdate()
+      } else {
+        console.warn('⚠️ Could not convert province code to integer:', newCode)
       }
     } else {
-      (localForm.value as CreatePropertyRequest).province = 0
+      (localForm.value as any).province = 0
+      console.log('✅ Province cleared')
       emitUpdate()
     }
   }
@@ -115,12 +193,18 @@ watch(selectedProvinceCode, (newCode) => {
 
 // Computed
 const isFormValid = computed(() => {
+  const formData = localForm.value as any
+  
   if (props.isUpdateMode) {
-    const updateForm = localForm.value as UpdatePropertyRequest
+    const updateForm = formData as UpdatePropertyRequest
+    
     const isBasicValid = updateForm.propertyId?.trim() !== '' &&
                         updateForm.propertyName?.trim() !== '' &&
                         updateForm.address?.trim() !== '' &&
                         updateForm.description?.trim() !== ''
+    
+    const typeField = (updateForm as any).propertyType || (updateForm as any).type || 0
+    const isPropertiesValid = typeField > 0 && updateForm.province > 0
     
     const isRoomTypesValid = updateForm.roomTypes && 
                             updateForm.roomTypes.length > 0 &&
@@ -132,17 +216,21 @@ const isFormValid = computed(() => {
                               rt.price >= 0
                             )
     
-    return isBasicValid && isRoomTypesValid
+    return isBasicValid && isPropertiesValid && isRoomTypesValid
   } else {
-    const createForm = localForm.value as CreatePropertyRequest
-    return createForm.propertyName?.trim() !== '' &&
-           createForm.type > 0 &&
+    const createForm = formData as CreatePropertyRequest
+    const typeField = (createForm as any).type || 0
+    
+    const isValid = createForm.propertyName?.trim() !== '' &&
+           typeField > 0 &&
            createForm.address?.trim() !== '' &&
            createForm.province > 0 &&
            createForm.description?.trim() !== '' &&
            createForm.ownerName?.trim() !== '' &&
            createForm.ownerId?.trim() !== '' &&
            createForm.roomTypes && createForm.roomTypes.length > 0
+    
+    return isValid
   }
 })
 
@@ -153,6 +241,46 @@ const isUpdateModeActive = computed(() => props.isUpdateMode)
 // Computed properties for form access
 const createForm = computed(() => localForm.value as CreatePropertyRequest)
 const updateForm = computed(() => localForm.value as UpdatePropertyRequest)
+
+// Computed properties untuk type dan province
+const propertyType = computed({
+  get: () => {
+    const formData = localForm.value as any
+    return formData.propertyType || formData.type || 0
+  },
+  set: (value: number) => {
+    const formData = localForm.value as any
+    if (props.isUpdateMode) {
+      formData.propertyType = value
+    } else {
+      formData.type = value
+    }
+    console.log('✅ Type set to:', value)
+    emitUpdate()
+  }
+})
+
+const propertyProvince = computed({
+  get: () => {
+    const province = (localForm.value as any).province || 0
+    return province
+  },
+  set: (value: number) => {
+    (localForm.value as any).province = value
+    
+    if (value > 0) {
+      const provinceData = provinceStore.getProvinceByInteger(value)
+      if (provinceData) {
+        selectedProvinceCode.value = provinceData.code
+        console.log('📍 Updated selected code:', provinceData.code)
+      }
+    } else {
+      selectedProvinceCode.value = ''
+    }
+    
+    emitUpdate()
+  }
+})
 
 // Methods
 const generateUUID = () => {
@@ -188,7 +316,7 @@ const removeRoomType = (index: number) => {
   }
 }
 
-// ✅ Input change handlers to emit updates
+// Input change handlers
 const handlePropertyNameChange = (value: string) => {
   localForm.value.propertyName = value
   emitUpdate()
@@ -204,6 +332,15 @@ const handleDescriptionChange = (value: string) => {
   emitUpdate()
 }
 
+const handleTypeChange = (value: number) => {
+  propertyType.value = value
+}
+
+const handleProvinceChange = (value: number) => {
+  console.log('🔄 Province change handler called with:', value)
+  propertyProvince.value = value
+}
+
 const handleRoomTypesChange = (roomTypes: any[]) => {
   if (props.isUpdateMode) {
     (localForm.value as UpdatePropertyRequest).roomTypes = roomTypes
@@ -213,7 +350,6 @@ const handleRoomTypesChange = (roomTypes: any[]) => {
   emitUpdate()
 }
 
-// ✅ Fix handleSubmit
 const handleSubmit = () => {
   console.log('🚀 Form submit attempt:', {
     isFormValid: isFormValid.value,
@@ -236,12 +372,19 @@ const handleSubmit = () => {
 
 // Initialize
 onMounted(async () => {
-  if (isCreateMode.value) {
-    try {
-      await provinceStore.fetchProvinces()
-    } catch (err) {
-      console.warn('⚠️ Failed to load provinces')
-    }
+  try {
+    console.log('🚀 Loading provinces...')
+    await provinceStore.fetchProvinces()
+    console.log('✅ Provinces loaded')
+    
+    // ✅ Log current user role for debugging
+    console.log('👤 Current user:', {
+      name: authStore.user?.name,
+      role: authStore.user?.role,
+      id: authStore.user?.id
+    })
+  } catch (err) {
+    console.warn('⚠️ Failed to load provinces:', err)
   }
 })
 </script>
@@ -249,6 +392,16 @@ onMounted(async () => {
 <template>
   <div class="bg-white rounded-lg shadow-sm p-8">
     <h1 class="text-3xl font-bold text-blue-600 mb-8">{{ title }}</h1>
+
+    <!-- ✅ Show role info banner in create mode -->
+    <div v-if="!isUpdateMode" class="mb-6 p-3 rounded text-sm" :class="shouldOwnerFieldsBeReadonly ? 'bg-blue-50 border border-blue-200' : 'bg-green-50 border border-green-200'">
+      <div v-if="shouldOwnerFieldsBeReadonly" class="text-blue-800">
+        <strong>📍 Create Mode (Accommodation Owner):</strong> Owner Name & Owner ID are auto-filled and cannot be changed.
+      </div>
+      <div v-else class="text-green-800">
+        <strong>🔓 Create Mode (Superadmin):</strong> You can modify all owner information.
+      </div>
+    </div>
 
     <!-- Error Display -->
     <div v-if="error" class="mb-6 bg-red-50 border border-red-200 rounded-lg p-4">
@@ -278,14 +431,13 @@ onMounted(async () => {
           :required="true"
         />
 
-        <!-- Type - Only for Create Mode -->
+        <!-- Type - For Both Create & Update Mode -->
         <VSelect
-          v-if="isCreateMode"
           id="type"
-          v-model="createForm.type"
+          :model-value="propertyType"
+          @update:model-value="handleTypeChange"
           label="Type"
           :required="true"
-          @update:model-value="emitUpdate"
         >
           <option value="">Select Type</option>
           <option value="1">Hotel</option>
@@ -293,11 +445,11 @@ onMounted(async () => {
           <option value="3">Apartment</option>
         </VSelect>
 
-        <!-- Province - Only for Create Mode -->
+        <!-- Province - For Both Create & Update Mode -->
         <ProvinceSelect
-          v-if="isCreateMode"
           v-model:selected-code="selectedProvinceCode"
-          v-model:province-id="createForm.province"
+          :model-value="propertyProvince"
+          @update:model-value="handleProvinceChange"
           :required="true"
         />
 
@@ -309,6 +461,8 @@ onMounted(async () => {
           @update:model-value="emitUpdate"
           label="Owner Name"
           :required="true"
+          :disabled="shouldOwnerFieldsBeReadonly"
+          :title="shouldOwnerFieldsBeReadonly ? 'Auto-filled with your name (read-only)' : 'Owner name'"
         />
 
         <!-- Owner ID - Only for Create Mode -->
@@ -319,14 +473,20 @@ onMounted(async () => {
             @update:model-value="emitUpdate"
             label="Owner ID (UUID)"
             :required="true"
+            :disabled="shouldOwnerFieldsBeReadonly"
+            :title="shouldOwnerFieldsBeReadonly ? 'Auto-filled with your ID (read-only)' : 'Owner ID'"
           />
           <button
+            v-if="isCurrentUserSuperAdmin"
             type="button"
             @click="generateUUID"
             class="mt-1 text-sm text-blue-600 hover:text-blue-800"
           >
             Generate UUID
           </button>
+          <div v-else-if="shouldOwnerFieldsBeReadonly" class="mt-1 text-xs text-gray-500">
+            ℹ️ Your ID is auto-filled and locked
+          </div>
         </div>
       </div>
 
@@ -365,10 +525,11 @@ onMounted(async () => {
       />
 
       <!-- Debug Info -->
-      <div v-if="isUpdateModeActive" class="bg-gray-100 p-4 rounded text-xs">
-        <strong>Debug:</strong> Room Types Count: {{ updateForm.roomTypes?.length || 0 }}
-        <br>Valid: {{ isFormValid }}
-        <br>Initialized: {{ isInitialized }}
+      <div v-if="isUpdateModeActive" class="bg-yellow-100 border border-yellow-300 p-4 rounded text-xs space-y-1">
+        <strong>Debug:</strong>
+        <div>Property ID: <strong>{{ updateForm.propertyId }}</strong></div>
+        <div>Type: <strong>{{ propertyType }}</strong> | Province: <strong>{{ propertyProvince }}</strong></div>
+        <div>Form Valid: <strong :style="{ color: isFormValid ? 'green' : 'red' }">{{ isFormValid }}</strong></div>
       </div>
 
       <!-- Action Buttons -->
