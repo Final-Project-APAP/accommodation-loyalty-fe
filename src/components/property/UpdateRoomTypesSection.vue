@@ -83,7 +83,7 @@
 
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import type { UpdateRoomTypeRequest } from '@/components/interfaces/property.interface'
+import type { UpdateRoomTypeRequest } from '@/interfaces/property.interface'
 
 // Components
 import VInput from '@/components/common/VInput.vue'

@@ -244,11 +244,11 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
-import { useAccommodationBookingStore } from '@/components/stores/accommodationbooking/accommodationbooking.store'
+import { useAccommodationBookingStore } from '@/stores/accommodationbooking/accommodationbooking.store'
 import type { 
   UpdateAccommodationBookingRequest,
   UpdateAccommodationBookingDetail
-} from '@/components/interfaces/accommodationbooking.interface'
+} from '@/interfaces/accommodationbooking.interface'
 
 // Props
 interface Props {

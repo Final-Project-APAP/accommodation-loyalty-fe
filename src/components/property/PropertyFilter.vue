@@ -39,22 +39,29 @@
           <option value="0">Inactive</option>
         </select>
       </div>
-    </div>
 
-    <VSelect
-        id="province"
-        v-model="localFilters.province"
-        label="Province"
-      >
-        <option value="">All Provinces</option>
-        <option 
-          v-for="province in provinceStore.provinces" 
-          :key="province.code"
-          :value="province.code"
+      <!-- ✅ FIXED: Province Filter -->
+      <div>
+        <label for="province" class="block text-sm font-medium text-gray-700 mb-1">
+          Province
+        </label>
+        <select
+          id="province"
+          v-model="localFilters.province"
+          @change="handleProvinceChange"
+          class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
         >
-          {{ province.name }}
-        </option>
-    </VSelect>
+          <option value="">All Provinces</option>
+          <option 
+            v-for="province in provinceStore.provinces" 
+            :key="province.code"
+            :value="province.code"
+          >
+            {{ province.name }}
+          </option>
+        </select>
+      </div>
+    </div>
 
     <!-- Action Buttons -->
     <div class="flex justify-between items-center mt-6">
@@ -87,21 +94,37 @@
       <div class="flex flex-wrap gap-2 items-center">
         <span class="text-sm text-blue-800 font-medium">Active filters:</span>
         
+        <!-- Search Filter Badge -->
+        <span v-if="localFilters.search !== ''" class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
+          Search: {{ localFilters.search }}
+          <button @click="clearSearchFilter" class="ml-1 text-blue-600 hover:text-blue-800 font-bold">×</button>
+        </span>
+
+        <!-- Type Filter Badge -->
+        <span v-if="localFilters.type !== ''" class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
+          Type: {{ getTypeDisplayName(localFilters.type) }}
+          <button @click="clearTypeFilter" class="ml-1 text-blue-600 hover:text-blue-800 font-bold">×</button>
+        </span>
+        
         <!-- Status Filter Badge -->
         <span v-if="localFilters.status !== ''" class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
           Status: {{ getStatusDisplayName(localFilters.status) }}
           <button @click="clearStatusFilter" class="ml-1 text-blue-600 hover:text-blue-800 font-bold">×</button>
         </span>
-        
-        <!-- Other filter badges... -->
+
+        <!-- ✅ FIXED: Province Filter Badge -->
+        <span v-if="localFilters.province !== ''" class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-100 text-blue-800">
+          Province: {{ getProvinceDisplayName(localFilters.province) }}
+          <button @click="clearProvinceFilter" class="ml-1 text-blue-600 hover:text-blue-800 font-bold">×</button>
+        </span>
       </div>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, watch } from 'vue'
-import { useProvinceStore } from '@/components/stores/province/province.store'
+import { ref, computed, watch, onMounted } from 'vue'
+import { useProvinceStore } from '@/stores/province/province.store'
 
 // Components
 import VInput from '@/components/common/VInput.vue'
@@ -111,9 +134,8 @@ import VSelect from '@/components/common/VSelect.vue'
 interface PropertyFilters {
   search: string
   type: string
-  province: number
-  provinceCode: string
-  status: string // Harus string untuk binding dengan select
+  province: string  // ✅ CHANGED: Should be string (province code)
+  status: string
 }
 
 // Props
@@ -125,8 +147,7 @@ const props = withDefaults(defineProps<Props>(), {
   modelValue: () => ({
     search: '',
     type: '',
-    province: 0,
-    provinceCode: '',
+    province: '',  // ✅ CHANGED: Empty string, not 0
     status: ''
   })
 })
@@ -144,6 +165,19 @@ const provinceStore = useProvinceStore()
 // Reactive data
 const localFilters = ref<PropertyFilters>({ ...props.modelValue })
 
+// ✅ FIXED: Load provinces on component mount
+onMounted(async () => {
+  try {
+    if (provinceStore.provinces.length === 0) {
+      console.log('🚀 Fetching provinces...')
+      await provinceStore.fetchProvinces()
+      console.log('✅ Provinces loaded:', provinceStore.provinces.length)
+    }
+  } catch (err) {
+    console.error('❌ Error loading provinces:', err)
+  }
+})
+
 // Watch for external changes
 watch(() => props.modelValue, (newVal) => {
   localFilters.value = { ...newVal }
@@ -159,25 +193,40 @@ const hasActiveFilters = computed(() => {
   console.log('🔍 Filter Debug:', {
     search: `"${localFilters.value.search}"`,
     type: `"${localFilters.value.type}"`,
-    status: `"${localFilters.value.status}"`, // Harus "0", "1", atau ""
-    statusType: typeof localFilters.value.status
+    status: `"${localFilters.value.status}"`,
+    province: `"${localFilters.value.province}"`  // ✅ DEBUG province
   })
 
   const hasSearch = localFilters.value.search.trim() !== ''
   const hasType = localFilters.value.type !== ''
-  const hasStatus = localFilters.value.status !== '' // "0" !== '' should be true
-  const hasProvince = localFilters.value.provinceCode !== ''
+  const hasStatus = localFilters.value.status !== ''
+  const hasProvince = localFilters.value.province !== ''  // ✅ FIXED: Check province string
+
+  console.log('✅ Active filters check:', {
+    hasSearch,
+    hasType,
+    hasStatus,
+    hasProvince
+  })
 
   return hasSearch || hasType || hasStatus || hasProvince
 })
 
 // Methods
+// ✅ FIXED: Handle province change
+const handleProvinceChange = () => {
+  console.log('🌏 Province changed to:', {
+    code: localFilters.value.province,
+    name: getProvinceDisplayName(localFilters.value.province)
+  })
+}
+
 const applyFilters = () => {
   console.log('✅ Applying filters with values:', {
     search: localFilters.value.search,
     type: localFilters.value.type,
-    status: localFilters.value.status, // Ini harus "0" atau "1"
-    provinceCode: localFilters.value.provinceCode
+    status: localFilters.value.status,
+    province: localFilters.value.province  // ✅ Include province
   })
   emit('apply', { ...localFilters.value })
 }
@@ -187,8 +236,7 @@ const resetFilters = () => {
   localFilters.value = {
     search: '',
     type: '',
-    province: 0,
-    provinceCode: '',
+    province: '',  // ✅ FIXED: Empty string
     status: ''
   }
   emit('reset')
@@ -200,12 +248,6 @@ const clearFilters = () => {
   applyFilters()
 }
 
-const clearProvinceFilter = () => {
-  localFilters.value.provinceCode = ''
-  localFilters.value.province = 0
-}
-
-// Enhanced individual filter clear methods
 const clearSearchFilter = () => {
   localFilters.value.search = ''
   console.log('🧹 Cleared search filter')
@@ -221,6 +263,12 @@ const clearStatusFilter = () => {
   console.log('🧹 Cleared status filter')
 }
 
+// ✅ FIXED: Clear province filter
+const clearProvinceFilter = () => {
+  localFilters.value.province = ''
+  console.log('🧹 Cleared province filter')
+}
+
 const getTypeDisplayName = (type: string): string => {
   switch (type) {
     case '1': return 'Hotel'
@@ -230,14 +278,17 @@ const getTypeDisplayName = (type: string): string => {
   }
 }
 
+// ✅ FIXED: Get province display name
 const getProvinceDisplayName = (code: string): string => {
-  return provinceStore.getProvinceNameByCode(code)
+  if (!code) return 'All Provinces'
+  const province = provinceStore.provinces.find(p => p.code === code)
+  return province?.name || `Province ${code}`
 }
 
 const getStatusDisplayName = (status: string): string => {
   switch (status) {
     case '1': return 'Active'
-    case '0': return 'Inactive' // Pastikan ini return "Inactive"
+    case '0': return 'Inactive'
     default: return status
   }
 }

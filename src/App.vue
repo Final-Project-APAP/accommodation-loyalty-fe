@@ -3,7 +3,7 @@ import { RouterView, useRoute } from 'vue-router'
 import { Toaster } from 'vue-sonner'
 import VNavbar from './components/layout/VNavbar.vue'
 import { watch } from 'vue'
-import { useAuthStore } from '@/components/stores/auth.store'
+import { useAuthStore } from '@/stores/auth.store'
 
 const route = useRoute()
 const authStore = useAuthStore()

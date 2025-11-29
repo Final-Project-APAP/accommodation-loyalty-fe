@@ -91,7 +91,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { RouterLink } from 'vue-router'
-import type { PurchasedCoupon, CouponResponse } from '@/components/interfaces/loyalty.interface'
+import type { PurchasedCoupon, CouponResponse } from '@/interfaces/loyalty.interface'
 
 // ✅ Props - Proper typing
 interface Props {

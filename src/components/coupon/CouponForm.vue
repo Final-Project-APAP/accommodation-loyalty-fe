@@ -195,7 +195,7 @@
 import { ref, computed, watch } from 'vue'
 import VInput from '@/components/common/VInput.vue'
 import VTextArea from '@/components/common/VTextArea.vue'
-import type { CreateCouponRequest, UpdateCouponRequest, CouponResponse, CouponFormState } from '@/components/interfaces/loyalty.interface'
+import type { CreateCouponRequest, UpdateCouponRequest, CouponResponse, CouponFormState } from '@/interfaces/loyalty.interface'
 
 // Props
 interface Props {

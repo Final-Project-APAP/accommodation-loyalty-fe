@@ -42,11 +42,7 @@
 
       <!-- ✅ Status / Points Check -->
       <div v-if="isCustomer" class="text-sm">
-        <div v-if="isPurchased" class="flex items-center text-green-600 font-semibold">
-          <i class="fas fa-check-circle mr-2"></i>
-          You own this coupon
-        </div>
-        <div v-else-if="customerPoints >= coupon.points" class="flex items-center text-green-600">
+        <div v-if="customerPoints >= coupon.points" class="flex items-center text-green-600">
           <i class="fas fa-check-circle mr-2"></i>
           <span>{{ customerPoints - coupon.points }} points will remain</span>
         </div>
@@ -62,17 +58,7 @@
       <!-- ✅ For CUSTOMER -->
       <template v-if="isCustomer">
         <button
-          v-if="isPurchased"
-          disabled
-          class="flex-1 px-4 py-2 bg-green-100 text-green-700 rounded-lg font-semibold cursor-not-allowed flex items-center justify-center gap-2"
-        >
-          <i class="fas fa-check-circle"></i>
-          Owned
-        </button>
-
-        <!-- ✅ UPDATED: Open modal instead of direct purchase -->
-        <button
-          v-else
+          v-if="canPurchase"
           @click="handlePurchase"
           :disabled="!canPurchase || isPurchasing"
           :class="[
@@ -108,7 +94,7 @@
       </template>
 
       <!-- ✅ View Details Link -->
-      <RouterLink :to="`/coupon/:couponId`" class="flex-1">
+      <RouterLink :to="`/coupon/${coupon.couponId}`" class="flex-1">
         <button class="w-full px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition-colors font-semibold flex items-center justify-center gap-2">
           <i class="fas fa-eye"></i>
           Details
@@ -132,9 +118,9 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { useLoyaltyStore } from '@/components/stores/loyalty/loyalty.store'
+import { useLoyaltyStore } from '@/stores/loyalty/loyalty.store'
 import PurchaseCouponWindow from '@/components/coupon/PurchaseCouponWindow.vue'
-import type { CouponResponse } from '@/components/interfaces/loyalty.interface'
+import type { CouponResponse } from '@/interfaces/loyalty.interface'
 
 // Props
 interface Props {
@@ -164,13 +150,9 @@ const isPurchasing = ref(false)
 const isDeleting = ref(false)
 const showPurchaseModal = ref(false)
 
-// ✅ Computed properties
-const isPurchased = computed(() => {
-  return props.purchasedCouponIds.has(props.coupon.couponId)
-})
 
 const canPurchase = computed(() => {
-  return !isPurchased.value && props.customerPoints >= props.coupon.points
+  return props.customerPoints >= props.coupon.points
 })
 
 // Methods

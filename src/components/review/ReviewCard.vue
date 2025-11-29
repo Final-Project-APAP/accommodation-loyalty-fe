@@ -134,8 +134,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { RouterLink } from 'vue-router'
-import { useReviewStore } from '@/components/stores/review/review.store'
-import type { ReviewResponse } from '@/components/interfaces/review.interface'
+import { useReviewStore } from '@/stores/review/review.store'
+import type { ReviewResponse } from '@/interfaces/review.interface'
 
 // Props
 interface Props {

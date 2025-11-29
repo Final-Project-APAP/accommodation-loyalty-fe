@@ -217,7 +217,7 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
 import { useRouter } from 'vue-router'
-import { useAccommodationBookingStore } from '@/components/stores/accommodationbooking/accommodationbooking.store'
+import { useAccommodationBookingStore } from '@/stores/accommodationbooking/accommodationbooking.store'
 import { toast } from 'vue-sonner'
 
 // Props

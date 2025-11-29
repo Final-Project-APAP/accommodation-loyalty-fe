@@ -171,8 +171,8 @@
 
 <script setup lang="ts">
 import { ref, watch, computed } from 'vue'
-import type { CreateRoomTypeInPropertyRequest } from '@/components/interfaces/property.interface'
-import { ROOM_TYPE_OPTIONS } from '@/components/interfaces/roomtype.interface'
+import type { CreateRoomTypeInPropertyRequest } from '@/interfaces/property.interface'
+import { ROOM_TYPE_OPTIONS } from '@/interfaces/roomtype.interface'
 
 // Components
 import VInput from '@/components/common/VInput.vue'

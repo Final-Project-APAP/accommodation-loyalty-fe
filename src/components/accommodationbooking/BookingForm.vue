@@ -325,12 +325,12 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted, watch } from 'vue'
-import { useAuthStore } from '@/components/stores/auth.store'
-import { useAccommodationBookingStore } from '@/components/stores/accommodationbooking/accommodationbooking.store'
+import { useAuthStore } from '@/stores/auth.store'
+import { useAccommodationBookingStore } from '@/stores/accommodationbooking/accommodationbooking.store'
 import type { 
   CreateAccommodationBookingRequest,
   CreateAccommodationBookingDetail
-} from '@/components/interfaces/accommodationbooking.interface'
+} from '@/interfaces/accommodationbooking.interface'
 
 // Props
 interface Props {

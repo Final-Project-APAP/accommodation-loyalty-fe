@@ -165,8 +165,8 @@
 
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import { useLoyaltyStore } from '@/components/stores/loyalty/loyalty.store'
-import type { CouponResponse } from '@/components/interfaces/loyalty.interface'
+import { useLoyaltyStore } from '@/stores/loyalty/loyalty.store'
+import type { CouponResponse } from '@/interfaces/loyalty.interface'
 
 // Props
 interface Props {

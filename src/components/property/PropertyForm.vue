@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
-import { useProvinceStore } from '@/components/stores/province/province.store'
-import { useAuthStore } from '@/components/stores/auth.store' 
-import type { CreatePropertyRequest, UpdatePropertyRequest } from '@/components/interfaces/property.interface'
+import { useProvinceStore } from '@/stores/province/province.store'
+import { useAuthStore } from '@/stores/auth.store' 
+import type { CreatePropertyRequest, UpdatePropertyRequest } from '@/interfaces/property.interface'
 
 import VInput from '@/components/common/VInput.vue'
 import VSelect from '@/components/common/VSelect.vue'

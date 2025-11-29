@@ -30,7 +30,7 @@
 
 <script setup lang="ts">
 import { ref, computed, watch, onMounted } from 'vue'
-import { useProvinceStore } from '@/components/stores/province/province.store'
+import { useProvinceStore } from '@/stores/province/province.store'
 
 interface Props {
   selectedCode?: string

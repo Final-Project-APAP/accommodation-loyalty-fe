@@ -201,9 +201,9 @@
 
 <script setup lang="ts">
 import { ref, computed, onMounted } from 'vue'
-import { useReviewStore } from '@/components/stores/review/review.store'
+import { useReviewStore } from '@/stores/review/review.store'
 import { useRouter } from 'vue-router'
-import type { CreateReviewRequest } from '@/components/interfaces/review.interface'
+import type { CreateReviewRequest } from '@/interfaces/review.interface'
 
 interface Props {
   bookingId?: string
