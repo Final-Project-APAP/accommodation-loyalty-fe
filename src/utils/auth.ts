@@ -32,3 +32,59 @@ export const logout = () => {
   localStorage.removeItem('user')
   window.location.href = '/login'
 }
+
+// ✅ ADD: Function untuk setup auth callback handler
+export const setupAuthCallback = (redirectToBillFE: boolean = true) => {
+  try {
+    const params = new URLSearchParams(window.location.search)
+    const token = params.get('token')
+    const userJson = params.get('user')
+    const redirect = params.get('redirect')
+
+    console.log('🔐 Auth callback detected:', {
+      hasToken: !!token,
+      hasUser: !!userJson,
+      redirect
+    })
+
+    if (token && userJson) {
+      try {
+        const user = JSON.parse(decodeURIComponent(userJson))
+
+        // ✅ Store token & user (tanpa di URL)
+        localStorage.setItem('token', token)
+        localStorage.setItem('user', JSON.stringify(user))
+
+        console.log('✅ Auth data stored successfully')
+
+        // ✅ Clear URL params
+        window.history.replaceState({}, document.title, window.location.pathname)
+
+        // ✅ Redirect ke target page
+        if (redirect) {
+          const targetUrl = decodeURIComponent(redirect)
+          
+          // ✅ Jika redirect ke /bills, pindah ke Bill FE
+          if (redirectToBillFE && targetUrl.startsWith('/bills')) {
+            const billFEUrl = import.meta.env.VITE_BILL_FE || 'http://localhost:5175'
+            const billFERedirectUrl = `${billFEUrl}${targetUrl}`
+            console.log('🔄 Redirecting to Bill FE:', billFERedirectUrl)
+            window.location.href = billFERedirectUrl
+          } else {
+            console.log('🔄 Redirecting to:', targetUrl)
+            window.location.href = targetUrl
+          }
+        } else {
+          window.location.href = '/'
+        }
+
+      } catch (parseError) {
+        console.error('❌ Error parsing auth data:', parseError)
+        window.location.href = '/login'
+      }
+    }
+
+  } catch (error) {
+    console.error('❌ Auth callback error:', error)
+  }
+}

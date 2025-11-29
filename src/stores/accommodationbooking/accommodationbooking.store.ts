@@ -218,12 +218,16 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       const url = `${import.meta.env.VITE_API_URL || 'http://localhost:8080/api'}/bookings/create`
       console.log('📡 API URL:', url)
 
-      // ✅ ADD: Get auth headers
+      // ✅ PENTING: Get auth headers dengan JWT token
       const headers = getAuthHeaders()
+      console.log('🔐 Headers:', { 
+        'Content-Type': headers['Content-Type'],
+        'Authorization': headers['Authorization'] ? '✅ JWT Token Present' : '❌ Missing'
+      })
 
       const response = await fetch(url, {
         method: 'GET',
-        headers  // ✅ USE auth headers
+        headers  // ✅ JWT token HARUS ada di sini
       })
 
       console.log('📡 Response status:', response.status)
@@ -277,12 +281,12 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       const url = `${import.meta.env.VITE_API_URL || 'http://localhost:8080/api'}/bookings/roomtypes/${propertyId}`
       console.log('📡 API URL:', url)
 
-      // ✅ ADD: Get auth headers
+      // ✅ PENTING: Get auth headers dengan JWT token
       const headers = getAuthHeaders()
 
       const response = await fetch(url, {
         method: 'GET',
-        headers  // ✅ USE auth headers
+        headers  // ✅ JWT token HARUS ada di sini
       })
 
       console.log('📡 Response status:', response.status)
@@ -346,12 +350,12 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       
       console.log('📡 API URL:', url)
 
-      // ✅ ADD: Get auth headers
+      // ✅ PENTING: Get auth headers dengan JWT token
       const headers = getAuthHeaders()
 
       const response = await fetch(url, {
         method: 'GET',
-        headers  // ✅ USE auth headers
+        headers  // ✅ JWT token HARUS ada di sini
       })
 
       console.log('📡 Response status:', response.status)
@@ -802,11 +806,16 @@ export const useAccommodationBookingStore = defineStore('accommodationBooking', 
       const url = `${API_BASE_URL}/bookings/update/${id}`
       console.log('🚀 Fetching booking for update from:', url)
 
+      // ✅ PENTING: Get auth headers dengan JWT token
+      const headers = getAuthHeaders()
+      console.log('🔐 Headers:', { 
+        'Content-Type': headers['Content-Type'],
+        'Authorization': headers['Authorization'] ? '✅ JWT Token Present' : '❌ Missing'
+      })
+      
       const response = await fetch(url, {
         method: 'GET',
-        headers: {
-          'Content-Type': 'application/json'
-        }
+        headers  // ✅ JWT token HARUS ada di sini
       })
 
       if (!response.ok) {

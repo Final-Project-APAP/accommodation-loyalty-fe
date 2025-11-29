@@ -74,11 +74,15 @@ import type {
   AccommodationBookingDetailResponse
 } from '@/interfaces/accommodationbooking.interface'
 import { toast } from 'vue-sonner'
+import { useBillStore } from '@/stores/external/bill.store'
+import type { UpdateBillRequest } from '@/interfaces/external/bill.interface'
+import { getAuthHeaders } from '@/utils/auth'
 
 // Composables
 const route = useRoute()
 const router = useRouter()
 const bookingStore = useAccommodationBookingStore()
+const billStore = useBillStore()
 
 // State
 const loading = ref(false)
@@ -110,12 +114,16 @@ const fetchBookingDetail = async () => {
     
     console.log('📡 API URL:', apiUrl)
 
+    // ✅ FIX: Add getAuthHeaders() to include JWT token
+    const headers = getAuthHeaders()
+    console.log('🔐 Headers:', {
+      'Content-Type': headers['Content-Type'],
+      'Authorization': headers['Authorization'] ? '✅ Present' : '❌ Missing'
+    })
+
     const response = await fetch(apiUrl, {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      }
+      headers  // ✅ NOW include auth headers with JWT
     })
 
     console.log('📡 Response status:', response.status)
@@ -221,7 +229,95 @@ const fetchAdditionalData = async () => {
   }
 }
 
-// ✅ Handle booking update submission
+const updateBillForBooking = async (
+  totalPrice: number,
+  billIdToUpdate: string
+): Promise<{ billId: string; status: string }> => {
+  try {
+    console.log('💳 === updating BILL FOR BOOKING ===')
+    
+    // ✅ Add null checks
+    if (!updateData.value) {
+      throw new Error('Update data is not available')
+    }
+
+    if (!updateData.value.customerId) {
+      throw new Error('Customer ID is required')
+    }
+
+    const billUpdateRequest: UpdateBillRequest = {
+      customerId: updateData.value.customerId,  // ✅ Now safe - checked above
+      serviceName: 'accommodation',
+      serviceReferenceId: bookingId.value,
+      amount: totalPrice,
+      description: `Update booking: ${bookingId.value}`
+    }
+
+    console.log('💳 Bill update request:', billUpdateRequest)
+
+    // ✅ Pass billIdToUpdate as first parameter
+    const billResult = await billStore.updateBill(billIdToUpdate, billUpdateRequest)
+    
+    console.log('✅ Bill updated successfully:', billResult)
+    return billResult
+
+  } catch (err) {
+    const errorMsg = err instanceof Error ? err.message : 'Failed to update bill'
+    console.error('❌ Error updating bill:', err)
+    throw new Error(`Bill update failed: ${errorMsg}`)
+  }
+}
+
+// ✅ Fetch Bill ID by service reference
+const getBillIdByServiceReference = async (bookingId: string): Promise<string> => {
+  try {
+    console.log('🔍 Fetching Bill ID by service reference:', bookingId)
+    
+    const apiBase = import.meta.env.VITE_API_BILL_URL || 'http://localhost:8082/api'
+    const apiUrl = `${apiBase}/bill/reference/${bookingId}`
+    
+    console.log('📡 API URL:', apiUrl)
+
+    // ✅ Get API Key dari env
+    const apiKey = import.meta.env.VITE_API_KEY_BE_BILL || ''
+    
+    const headers: HeadersInit = {
+      'Content-Type': 'application/json',
+      'API-Key': apiKey
+    }
+
+    const response = await fetch(apiUrl, {
+      method: 'GET',
+      headers
+    })
+
+    console.log('📥 Response status:', response.status)
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: Failed to fetch bill reference`)
+    }
+
+    const data = await response.json()
+    console.log('📦 Bill reference response:', data)
+
+    // ✅ Extract bill ID dari response
+    const billId = data?.data?.id || data?.id
+
+    if (!billId) {
+      throw new Error('Bill ID not found in response')
+    }
+
+    console.log('✅ Found Bill ID:', billId)
+    return billId
+
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to fetch bill ID'
+    console.error('❌ Error fetching bill ID:', err)
+    throw new Error(`Cannot get Bill ID: ${message}`)
+  }
+}
+
+// ✅ Fix handleUpdateBooking juga
 const handleUpdateBooking = async (formData: UpdateAccommodationBookingRequest) => {
   try {
     console.log('🚀 === UPDATING BOOKING ===')
@@ -229,9 +325,33 @@ const handleUpdateBooking = async (formData: UpdateAccommodationBookingRequest) 
 
     console.log('📋 Update request data:', formData)
 
+    // ✅ Add validation
+    if (!formData || !formData.bookingId) {
+      throw new Error('Form data is invalid')
+    }
+
     // ✅ Call store update method
     const updatedBooking = await bookingStore.updateBooking(formData)
     console.log('✅ Booking updated successfully:', updatedBooking)
+
+    const bookingId = updatedBooking.bookingId
+    const totalPrice = calculateTotalPrice(formData)
+
+    // ✅ ALWAYS fetch Bill ID by service reference (karena response tidak include billId)
+    let billIdToUpdate: string
+    
+    try {
+      console.log('🔍 Fetching Bill ID by service reference...')
+      billIdToUpdate = await getBillIdByServiceReference(bookingId)
+      console.log('✅ Bill ID found:', billIdToUpdate)
+    } catch (billErr) {
+      console.error('❌ Failed to get bill ID:', billErr)
+      throw new Error(`Cannot update bill: ${billErr instanceof Error ? billErr.message : 'Unknown error'}`)
+    }
+
+    // ✅ Update bill dengan billId
+    const billResult = await updateBillForBooking(totalPrice, billIdToUpdate)
+    console.log('✅ Bill updated:', billResult)
 
     // ✅ Success toast with navigation option
     toast.success('Booking Updated Successfully! ✨', {
@@ -256,6 +376,52 @@ const handleUpdateBooking = async (formData: UpdateAccommodationBookingRequest) 
     })
   } finally {
     updating.value = false
+  }
+}
+
+const calculateTotalPrice = (bookingData: UpdateAccommodationBookingRequest): number => {
+  try {
+    // ✅ Add validation
+    if (!bookingData || !bookingData.roomId || !bookingData.checkIn || !bookingData.checkOut) {
+      console.warn('⚠️ Missing required booking data')
+      return 0
+    }
+
+    // ✅ Get room price dari availableRooms berdasarkan roomId
+    const room = bookingStore.availableRooms.find(r => r.roomId === bookingData.roomId)
+    
+    if (!room || !room.price) {
+      console.warn('⚠️ Room price not found, using 0')
+      return 0
+    }
+
+    // ✅ Calculate nights
+    const checkInDate = new Date(bookingData.checkIn)
+    const checkOutDate = new Date(bookingData.checkOut)
+    const nights = Math.ceil((checkOutDate.getTime() - checkInDate.getTime()) / (1000 * 60 * 60 * 24))
+    
+    console.log('💰 Price calculation:', {
+      roomPrice: room.price,
+      nights,
+      roomSubtotal: room.price * nights
+    })
+
+    // ✅ Room cost
+    let totalPrice = room.price * nights
+
+    // ✅ Add breakfast cost jika dipilih (50,000 per malam)
+    if (bookingData.breakfast) {
+      const breakfastCost = 50000 * nights
+      console.log('🍳 Breakfast cost:', breakfastCost)
+      totalPrice += breakfastCost
+    }
+
+    console.log('💰 Total price:', totalPrice)
+    return totalPrice
+
+  } catch (err) {
+    console.error('❌ Error calculating total price:', err)
+    return 0
   }
 }
 

@@ -228,6 +228,7 @@ const reviewStore = useReviewStore()  // ✅ ADD
 const booking = ref<AccommodationBookingDetailResponse | null>(null)
 const isRefreshing = ref(false)
 const isLoadingReviews = ref(false)  // ✅ ADD
+const billId = ref<string | null>(null) // State - ADD THIS
 
 // ✅ Computed untuk loading states
 const isLoading = computed(() => bookingStore.loading && !isRefreshing.value)
@@ -409,11 +410,32 @@ const goBack = () => {
 }
 
 // Event Handlers
-const handlePaymentSuccess = async () => {
-  console.log('🎉 Payment successful - refreshing data...')
-  toast.success('Payment processed! Updating booking data...')
-  await refreshBookingData()
-  console.log('✅ Payment flow completed')
+const handlePaymentSuccess = (billIdParam: string) => {
+  try {
+    // ✅ Terima billId dari emit event
+    if (!billIdParam) {
+      console.error('❌ Bill ID is missing')
+      toast.error('Payment error: Bill ID not found')
+      return
+    }
+
+    // ✅ Token sudah ada di localStorage
+    const billFEUrl = import.meta.env.VITE_BILL_FE || 'http://localhost:5175'
+    
+    // ✅ Redirect ke Bill FE via auth-callback
+    const redirectUrl = `${billFEUrl}/auth-callback?redirect=${encodeURIComponent(`/bills/${billIdParam}`)}`
+    
+    console.log('💳 Payment success, redirecting to:', {
+      billId: billIdParam,
+      redirectUrl: redirectUrl
+    })
+    
+    window.location.href = redirectUrl
+    
+  } catch (error) {
+    console.error('❌ Payment redirect error:', error)
+    toast.error('Failed to process payment redirect')
+  }
 }
 
 const handleCancelSuccess = async () => {

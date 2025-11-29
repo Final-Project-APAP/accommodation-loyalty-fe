@@ -66,6 +66,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAccommodationBookingStore } from '@/stores/accommodationbooking/accommodationbooking.store'
 import { useBillStore } from '@/stores/external/bill.store'
 import BookingForm from '@/components/accommodationbooking/BookingForm.vue'
+import { getAuthHeaders } from '@/utils/auth'  // ✅ ADD THIS
 import type { 
   CreateAccommodationBookingRequest,
   CreateAccommodationBookingDetail
@@ -223,12 +224,16 @@ const fetchRoomDetail = async () => {
     const apiUrl = `${apiBase}/bookings/create/${roomId}`
     console.log('📡 API URL:', apiUrl)
     
+    // ✅ FIX: Add getAuthHeaders() to include JWT token
+    const headers = getAuthHeaders()
+    console.log('🔐 Headers:', {
+      'Content-Type': headers['Content-Type'],
+      'Authorization': headers['Authorization'] ? '✅ Present' : '❌ Missing'
+    })
+
     const response = await fetch(apiUrl, {
       method: 'GET',
-      headers: {
-        'Content-Type': 'application/json',
-        'Accept': 'application/json'
-      }
+      headers  // ✅ NOW include auth headers with JWT
     })
 
     console.log(`📡 Response status:`, response.status)

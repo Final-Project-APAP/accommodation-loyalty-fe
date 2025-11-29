@@ -14,9 +14,9 @@ import { useProvinceStore } from '@/stores/province/province.store' // ✅ ADD
 
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api'
-const provinceStore = useProvinceStore()
+
 export const usePropertyStore = defineStore('property', () => {
-  // State
+  const provinceStore = useProvinceStore()
   const properties = ref<PropertyResponse[]>([])
   const currentProperty = ref<PropertyDetailResponse | null>(null)
   const loading = ref(false)

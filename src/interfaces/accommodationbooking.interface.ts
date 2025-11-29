@@ -64,6 +64,7 @@ export interface AccommodationBookingDetailResponse {
   totalDays: number;
   createdAt: string;
   updatedAt: string; // LocalDateTime format
+  billId?: string
 }
 
 export interface CreateAccommodationBookingDetail {

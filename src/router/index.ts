@@ -26,6 +26,7 @@ import CreateReviewView from '../views/review/CreateReviewView.vue'
 
 import LoginView from '../views/auth/LoginView.vue'
 import AccesDeniedView from '@/views/error/AccesDeniedView.vue'
+import AuthCallbackView from '@/views/auth/AuthCallbackView.vue'
 
 // Coupon Views
 import CouponView from '../views/coupon/CouponView.vue'
@@ -46,6 +47,12 @@ const routes: RouteRecordRaw[] = [
     name: 'Home',
     component: HomeView,
     meta: { requiresAuth: false }
+  },
+  {
+    path: '/auth-callback',
+    name: 'AuthCallback',
+    component: AuthCallbackView,
+    meta: { requiresAuth: false, public: true }
   },
 
   // =====================================================

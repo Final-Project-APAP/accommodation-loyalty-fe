@@ -232,17 +232,19 @@ const props = withDefaults(defineProps<Props>(), {
   loading: false
 })
 
-// ✅ Add emits untuk notify parent component
+// Emits - PASTIKAN ADA
 const emit = defineEmits<{
-  paymentSuccess: []
-  cancelSuccess: []
-  refundSuccess: []
-  actionCompleted: [] // Generic event untuk refresh data
+  'payment-success': [billId: string]  // ✅ Emit dengan billId
+  'cancel-success': []
+  'refund-success': []
+  'action-completed': []
 }>()
 
 // Composables
 const router = useRouter()
 const bookingStore = useAccommodationBookingStore()
+
+const bill_api = import.meta.env.VITE_BILL_URL || 'http://localhost:8082/api'
 
 // State
 const actionLoading = ref(false)
@@ -286,26 +288,169 @@ const refundAmount = computed(() => {
   return 'Rp 0'
 })
 
-// ✅ Updated Confirm Payment Handler
+// ✅ Updated Confirm Payment Handler - LANGSUNG REDIRECT KE BILL FE
 const confirmPayment = async () => {
   try {
     actionLoading.value = true
-    console.log('💳 Processing payment for booking:', props.bookingId)
+    console.log('💳 Redirecting to Bill FE for payment - booking:', props.bookingId)
     
-    await bookingStore.payBooking(props.bookingId)
+    // ✅ Get Bill ID by service reference (bookingId)
+    const billId = await getBillIdByServiceReference(props.bookingId)
+    console.log('✅ Bill ID retrieved:', billId)
+    
+    // ✅ Get auth data dari localStorage
+    const { token, user } = getAuthData()
+    
+    // ✅ Build redirect URL sesuai format yang diminta
+    // Redirect to specific bill detail
+    const url = `${bill_api}/auth-callback?token=${encodeURIComponent(token)}&user=${encodeURIComponent(JSON.stringify(user))}&redirect=${encodeURIComponent(`/bills/${billId}`)}`
+    
+    console.log('🔄 Redirecting to Bill FE:', url)
+    
+    // ✅ Emit event dengan billId
+    emit('payment-success', billId)
+    
+    // ✅ Redirect ke auth-callback
+    window.location.href = url
     
     showPayModal.value = false
-    console.log('✅ Payment processed successfully')
-    
-    // ✅ Emit events untuk notify parent
-    emit('paymentSuccess')
-    emit('actionCompleted')
     
   } catch (error) {
-    console.error('❌ Payment failed:', error)
+    const message = error instanceof Error ? error.message : 'Failed to process payment'
+    console.error('❌ Payment error:', error)
+    toast.error('Payment Failed', { description: message })
     showPayModal.value = false
   } finally {
     actionLoading.value = false
+  }
+}
+
+// Saat payment berhasil
+const handlePaymentSuccess = (billIdResponse: string) => {
+  console.log('✅ Payment successful, bill ID:', billIdResponse)
+  
+  // ✅ Emit dengan billId
+  emit('payment-success', billIdResponse)
+}
+
+const handlePayment = async () => {
+  try {
+    console.log('💳 Redirecting to Bill FE for payment - booking:', props.bookingId)
+    
+    // ✅ Get Bill ID by service reference (bookingId)
+    const billId = await getBillIdByServiceReference(props.bookingId)
+    console.log('✅ Bill ID retrieved:', billId)
+    
+    // ✅ Generate auth callback URL dengan token & user
+    const authCallbackUrl = generateAuthCallbackUrl(billId, '/bills')
+    
+    console.log('🔄 Redirecting to Bill FE:', authCallbackUrl)
+    
+    // ✅ Emit event dengan billId
+    emit('payment-success', billId)
+    
+    // ✅ Redirect ke auth-callback (akan parse token & forward ke Bill FE)
+    window.location.href = authCallbackUrl
+    
+  } catch (error) {
+    const message = error instanceof Error ? error.message : 'Failed to redirect to payment'
+    console.error('❌ Payment redirect error:', error)
+    toast.error('Failed to Redirect to Payment', { description: message })
+  } finally {
+  }
+}
+
+const getBillIdByServiceReference = async (bookingId: string): Promise<string> => {
+  try {
+    console.log('🔍 Fetching Bill ID by service reference:', bookingId)
+    
+    const billApiUrl = import.meta.env.VITE_API_BILL_URL || 'http://localhost:8082/api'
+    const apiUrl = `${billApiUrl}/bill/reference/${bookingId}`
+    
+    console.log('📡 API URL:', apiUrl)
+
+    const apiKey = import.meta.env.VITE_API_KEY_BE_BILL || ''
+    
+    const headers: HeadersInit = {
+      'Content-Type': 'application/json',
+      'API-Key': apiKey
+    }
+
+    const response = await fetch(apiUrl, {
+      method: 'GET',
+      headers
+    })
+
+    console.log('📥 Response status:', response.status)
+
+    if (!response.ok) {
+      throw new Error(`HTTP ${response.status}: Failed to fetch bill reference`)
+    }
+
+    const data = await response.json()
+    console.log('📦 Bill reference response:', data)
+
+    // ✅ Extract bill ID dari response
+    const billId = data?.data?.id || data?.id
+
+    if (!billId) {
+      throw new Error('Bill ID not found in response')
+    }
+
+    console.log('✅ Found Bill ID:', billId)
+    return billId
+
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to fetch bill ID'
+    console.error('❌ Error fetching bill ID:', err)
+    throw new Error(`Cannot get Bill ID: ${message}`)
+  }
+}
+
+const getAuthData = () => {
+  const token = localStorage.getItem('token')
+  const userJson = localStorage.getItem('user')
+  
+  if (!token || !userJson) {
+    throw new Error('Auth data not found in localStorage')
+  }
+  
+  try {
+    const user = JSON.parse(userJson)
+    return { token, user }
+  } catch (err) {
+    throw new Error('Invalid user data in localStorage')
+  }
+}
+
+// ✅ Helper: Generate auth callback URL dengan token & user
+const generateAuthCallbackUrl = (billId: string, redirectPath: string = '/bills'): string => {
+  try {
+    const { token, user } = getAuthData()
+    
+    // Build full redirect path dengan billId
+    const fullRedirectPath = `${redirectPath}/${billId}`
+    
+    // Build URL ke accommodation FE auth-callback
+    // Yang akan forward ke Bill FE setelah parse token
+    const accommodationFEUrl = 'http://localhost:5173' // Current FE
+    
+    // ✅ URL format sesuai contoh
+    const authCallbackUrl = `${accommodationFEUrl}/auth-callback?token=${encodeURIComponent(token)}&user=${encodeURIComponent(JSON.stringify(user))}&redirect=${encodeURIComponent(fullRedirectPath)}`
+    
+    console.log('🔗 Generated auth callback URL:', {
+      billId,
+      redirectPath: fullRedirectPath,
+      hasToken: !!token,
+      hasUser: !!user
+    })
+    
+    return authCallbackUrl
+    
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Failed to generate callback URL'
+    console.error('❌ Error generating callback URL:', err)
+    throw new Error(message)
   }
 }
 
@@ -319,10 +464,7 @@ const confirmCancel = async () => {
     
     showCancelModal.value = false
     console.log('✅ Booking cancelled successfully')
-    
-    // ✅ Emit events untuk notify parent
-    emit('cancelSuccess')
-    emit('actionCompleted')
+
     
   } catch (error) {
     console.error('❌ Cancellation failed:', error)
