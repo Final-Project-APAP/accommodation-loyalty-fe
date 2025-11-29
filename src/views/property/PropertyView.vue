@@ -3,7 +3,7 @@
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
       <!-- ✅ Add Property Button - Only show for accommodation_owner -->
-      <div v-if="isAccommodationOwner" class="flex justify-between items-center mb-6">
+      <div v-if="isAccommodationOwner || isSuperAdmin" class="flex justify-between items-center mb-6">
         <RouterLink to="/property/create">
           <button class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors flex items-center">
             <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -64,7 +64,7 @@
               </svg>
               Clear Filters
             </button>
-            <RouterLink v-if="isAccommodationOwner" to="/property/create">
+            <RouterLink v-if="isAccommodationOwner || isSuperAdmin" to="/property/create">
               <button class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors inline-flex items-center justify-center">
                 <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
@@ -77,15 +77,15 @@
         
         <div v-else>
           <h3 class="text-xl font-semibold text-gray-900 mb-3">
-            {{ isAccommodationOwner ? 'No Properties Yet' : 'Browse Properties' }}
+            {{ isAccommodationOwner || isSuperAdmin ? 'No Properties Yet' : 'Browse Properties' }}
           </h3>
           <p class="text-gray-600 mb-6 max-w-md mx-auto">
-            {{ isAccommodationOwner 
+            {{ isAccommodationOwner || isSuperAdmin
               ? 'Get started by creating your first property. You can add hotels, villas, or apartments to your portfolio.'
               : 'View available properties in our catalog.' 
             }}
           </p>
-          <RouterLink v-if="isAccommodationOwner" to="/property/create">
+          <RouterLink v-if="isAccommodationOwner || isSuperAdmin" to="/property/create">
             <button class="px-8 py-4 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors inline-flex items-center justify-center text-lg font-medium">
               <svg class="w-6 h-6 mr-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path>
@@ -189,6 +189,11 @@ const filters = ref<PropertyFilters>({
 const isAccommodationOwner = computed(() => {
   console.log('🔍 Checking role:', authStore.user?.role)
   return authStore.isAuthenticated && authStore.user?.role === 'ACCOMMODATION_OWNER'
+})
+
+const isSuperAdmin = computed(() => {
+  console.log('🔍 Checking role:', authStore.user?.role)
+  return authStore.isAuthenticated && authStore.user?.role === 'SUPERADMIN'
 })
 
 // ✅ Computed properties for better state management

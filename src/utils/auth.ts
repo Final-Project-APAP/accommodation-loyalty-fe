@@ -1,9 +1,12 @@
+const PROFILE_URL = import.meta.env.VITE_PROFILE_URL
+const SELF_URL = import.meta.env.VITE_SELF_URL
+
 export const getAuthHeaders = (): Record<string, string> => {
   const token = localStorage.getItem('token')
   
   if (!token) {
     console.warn('⚠️ No token found, redirecting to login...')
-    window.location.href = '/login'
+    goToLogin()
     return {}
   }
 
@@ -11,6 +14,11 @@ export const getAuthHeaders = (): Record<string, string> => {
     'Authorization': `Bearer ${token}`,
     'Content-Type': 'application/json'
   }
+}
+
+const goToLogin = () => {
+  // Parameter 'redirect' untuk redirect balik ke b.com setelah login
+  window.location.href = `${PROFILE_URL}/login?redirect=${encodeURIComponent(SELF_URL)}`
 }
 
 export const getUser = () => {

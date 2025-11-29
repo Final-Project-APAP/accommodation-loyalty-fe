@@ -5,7 +5,6 @@
     <form @submit.prevent="handleSubmit" class="space-y-6">
       <!-- ✅ Pre-filled Mode: Show room info with capacity -->
       <div v-if="isPreFilled" class="space-y-6">
-        <!-- Room Information (Pre-filled and locked) -->
         <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
           <h3 class="text-lg font-semibold text-blue-800 mb-4">🏨 Room Information (Pre-selected)</h3>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
@@ -130,7 +129,7 @@
         </p>
       </div>
 
-      <!-- Date Selection -->
+      <!-- ✅ Date Selection using VInput -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div>
           <label for="checkIn" class="block text-sm font-medium text-blue-600 mb-2">Check-in Date</label>
@@ -159,110 +158,104 @@
         </div>
       </div>
 
-      <!-- Customer Information -->
+      <!-- ✅ Customer Information using VInput -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Customer ID with Generate Button -->
         <div>
           <label for="customerId" class="block text-sm font-medium text-blue-600 mb-2">
             Customer ID 
-            <span class="text-xs text-gray-500">(Auto-generated UUID)</span>
           </label>
           <div class="flex gap-2">
-            <input
+            <VInput
               id="customerId"
-              v-model="formData.customerId"
-              type="text"
+              :model-value="formData.customerId"
+              @update:model-value="(value) => formData.customerId = value"
               placeholder="Click Generate to create UUID"
               :class="[
-                'flex-1 px-3 py-2 border rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500',
-                isValidUUID(formData.customerId) ? 'border-green-300 bg-green-50' : 'border-gray-300'
+                isValidUUID(formData.customerId) ? 'border-green-300 bg-green-50' : ''
               ]"
-              required
-            >
-            <button
-              type="button"
-              @click="generateCustomerId"
-              class="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors text-sm"
-            >
-              Generate
-            </button>
+              :required="true"
+              :readonly="true"
+            />
           </div>
           <p v-if="formData.customerId && !isValidUUID(formData.customerId)" class="text-red-500 text-xs mt-1">
             Invalid UUID format
           </p>
         </div>
 
-        <div>
-          <label for="customerName" class="block text-sm font-medium text-blue-600 mb-2">Customer Name</label>
-          <input
-            id="customerName"
-            v-model="formData.customerName"
-            type="text"
-            placeholder="Enter Customer Name"
-            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            required
-          >
-        </div>
+        <!-- Customer Name (readonly) -->
+        <VInput
+          id="customerName"
+          :model-value="formData.customerName"
+          @update:model-value="(value) => formData.customerName = value"
+          label="Customer Name"
+          placeholder="Auto-filled from your profile"
+          :required="true"
+          :readonly="true"
+        />
       </div>
 
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div>
-          <label for="customerEmail" class="block text-sm font-medium text-blue-600 mb-2">Customer Email</label>
-          <input
-            id="customerEmail"
-            v-model="formData.customerEmail"
-            type="email"
-            placeholder="Enter Customer Email"
-            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            required
-          >
-        </div>
+        <!-- Customer Email (readonly) -->
+        <VInput
+          id="customerEmail"
+          :model-value="formData.customerEmail"
+          @update:model-value="(value) => formData.customerEmail = value"
+          label="Customer Email"
+          type="email"
+          placeholder="Auto-filled from your profile"
+          :required="true"
+          :readonly="true"
+        />
 
-        <div>
-          <label for="customerPhone" class="block text-sm font-medium text-blue-600 mb-2">Customer Phone</label>
-          <input
-            id="customerPhone"
-            v-model="formData.customerPhone"
-            type="tel"
-            placeholder="Enter Customer Phone (10-15 digits)"
-            minlength="10"
-            maxlength="15"
-            pattern="[0-9]{10,15}"
-            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            required
-          >
-        </div>
+        <!-- Customer Phone (editable) -->
+        <VInput
+          id="customerPhone"
+          :model-value="formData.customerPhone"
+          @update:model-value="(value) => formData.customerPhone = value"
+          label="Customer Phone"
+          type="tel"
+          placeholder="Enter Customer Phone (10-15 digits)"
+          :minlength="10"
+          :maxlength="15"
+          :required="true"
+        />
       </div>
 
-      <!-- Capacity and Breakfast -->
+      <!-- ✅ Capacity and Breakfast -->
       <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Capacity using VInput -->
         <div>
-          <!-- ✅ Dynamic capacity label dengan room type max capacity -->
           <label for="capacity" class="block text-sm font-medium text-blue-600 mb-2">
             Capacity
             <span v-if="currentRoomTypeCapacity" class="text-xs text-gray-500">
               (Room Type Max Capacity: {{ currentRoomTypeCapacity }})
             </span>
           </label>
-          <input
+          <VInput
             id="capacity"
-            v-model.number="formData.capacity"
+            :model-value="formData.capacity"
+            @update:model-value="(value) => formData.capacity = Number(value)"
             type="number"
-            min="1"
-            :max="currentRoomTypeCapacity || 10"
             placeholder="0"
-            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
-            required
-          >
+            :min="1"
+            :max="currentRoomTypeCapacity || 10"
+            :required="true"
+          />
           <p v-if="currentRoomTypeCapacity && formData.capacity > currentRoomTypeCapacity" class="text-red-500 text-xs mt-1">
             Capacity cannot exceed room type maximum ({{ currentRoomTypeCapacity }})
           </p>
         </div>
 
+        <!-- Breakfast Selector -->
         <div>
-          <label for="breakfast" class="block text-sm font-medium text-blue-600 mb-2">Breakfast (+ Rp 50,000)</label>
+          <label for="breakfast" class="block text-sm font-medium text-blue-600 mb-2">
+            Breakfast <span class="text-xs text-gray-500">(+ Rp 50,000)</span>
+          </label>
           <select
             id="breakfast"
-            v-model="formData.breakfast"
+            :value="formData.breakfast"
+            @change="(e) => formData.breakfast = (e.target as HTMLSelectElement).value === 'true'"
             class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
             required
           >
@@ -300,14 +293,14 @@
         <button
           type="button"
           @click="handleBack"
-          class="px-6 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors"
+          class="px-6 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition-colors font-medium"
         >
           Back
         </button>
         <button
           type="submit"
           :disabled="loading || !isFormValid"
-          class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          class="px-6 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed font-medium"
         >
           <span v-if="loading" class="flex items-center">
             <svg class="animate-spin -ml-1 mr-2 h-4 w-4 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
@@ -316,7 +309,7 @@
             </svg>
             Creating...
           </span>
-          <span v-else">Save</span>
+          <span v-else>Save</span>
         </button>
       </div>
     </form>
@@ -327,6 +320,7 @@
 import { ref, computed, onMounted, watch } from 'vue'
 import { useAuthStore } from '@/stores/auth.store'
 import { useAccommodationBookingStore } from '@/stores/accommodationbooking/accommodationbooking.store'
+import VInput from '@/components/common/VInput.vue'
 import type { 
   CreateAccommodationBookingRequest,
   CreateAccommodationBookingDetail

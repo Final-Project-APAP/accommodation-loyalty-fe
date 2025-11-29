@@ -9,9 +9,14 @@ withDefaults(defineProps<{
   min?: number;
   max?: number;
   maxlength?: number;
+
+  disabled?: boolean;   // ⬅ tambah ini
+  readonly?: boolean;
 }>(), {
   type: 'text',
   modelValue: '',
+  disabled: false,
+  readonly: false,
 })
 
 const emit = defineEmits(['update:modelValue'])
@@ -37,6 +42,8 @@ const handleInput = (e: Event) => {
       :type="type"
       :name="name"
       :value="modelValue"
+      :disabled="disabled"
+      :readonly="readonly"
       class="rounded-lg"
       @input="handleInput"
     />

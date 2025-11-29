@@ -10,7 +10,9 @@ import type {
 } from '@/interfaces/auth.interface'
 
 // ✅ UBAH: Sesuaikan dengan service auth Anda
-const API_BASE_URL = 'http://localhost:8081/api/v1'
+const API_BASE_URL = import.meta.env.VITE_API_PROFILE_URL || 'http://localhost:8081/api/v1'
+const ACCOMMODATION_FE_URL = import.meta.env.VITE_SELF_URL || 'http://localhost:5173'
+const PROFILE_FE_URL = import.meta.env.VITE_PROFILE_URL || 'http://localhost:5174'
 
 export const useAuthStore = defineStore('auth', () => {
   // State
@@ -93,6 +95,7 @@ export const useAuthStore = defineStore('auth', () => {
     localStorage.removeItem('user')
     delete axios.defaults.headers.common['Authorization']
     console.log('✅ Logged out')
+    window.location.href = `${PROFILE_FE_URL}/logout?redirect=${encodeURIComponent(ACCOMMODATION_FE_URL)}`
   }
 
   // ✅ SIMPLIFIED: Initialize auth dari localStorage aja

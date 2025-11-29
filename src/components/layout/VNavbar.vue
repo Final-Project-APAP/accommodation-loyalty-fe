@@ -32,7 +32,6 @@ const goToLogin = () => {
 
 const logout = () => {
   authStore.logout()
-  router.push('/')
 }
 </script>
 

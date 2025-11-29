@@ -1,4 +1,5 @@
 import type { BaseResponseDTO } from '@/interfaces/common.response.interface'
+import { getAuthHeaders } from '@/utils/auth.ts'
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8080/api'
 
@@ -15,11 +16,13 @@ export class MainService {
   }
 
   async getDashboardStats(): Promise<DashboardStats> {
+    const headers = getAuthHeaders() // ✅ ADD: Get auth headers
     try {
-      const response = await fetch(`${this.baseURL}`)
+      const response = await fetch(`${this.baseURL}`, {
+        method: 'GET', 
+        headers: headers
+      })
 
-      // 
-      
       if (!response.ok) {
         throw new Error(`HTTP error! status: ${response.status}`)
       }

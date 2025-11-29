@@ -1,8 +1,9 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted } from 'vue'
+import { ref, computed, watch, onMounted, readonly } from 'vue'
 import { useProvinceStore } from '@/stores/province/province.store'
 import { useAuthStore } from '@/stores/auth.store' 
 import type { CreatePropertyRequest, UpdatePropertyRequest } from '@/interfaces/property.interface'
+import { getAuthHeaders } from '@/utils/auth'
 
 import VInput from '@/components/common/VInput.vue'
 import VSelect from '@/components/common/VSelect.vue'
@@ -39,13 +40,29 @@ const emit = defineEmits<{
   'cancel': []
 }>()
 
+// ✅ User Info Interface
+interface UserInfo {
+  id: string
+  username: string
+  name: string
+  email: string
+  role: string
+  balance?: number
+  loyaltyPoints?: number
+  gender?: boolean
+  createdAt?: string
+  updatedAt?: string
+}
+
 // Stores
 const provinceStore = useProvinceStore()
-const authStore = useAuthStore() // ✅ ADD: Get current user role
+const authStore = useAuthStore()
 
 // Reactive data
 const selectedProvinceCode = ref<string>('')
 const isInitialized = ref(false)
+const users = ref<UserInfo[]>([])  // ✅ ADD: List of users
+const loadingUsers = ref(false)  // ✅ ADD: Loading state for users
 
 // ✅ UPDATED: Initialize form with type and province for update mode
 const localForm = ref<CreatePropertyRequest | UpdatePropertyRequest>(
@@ -83,18 +100,87 @@ const isCurrentUserSuperAdmin = computed(() => {
 
 // ✅ Computed: Determine if owner fields should be readonly
 const shouldOwnerFieldsBeReadonly = computed(() => {
-  // If create mode AND current user is ACCOMMODATION_OWNER, then readonly
-  // If create mode AND current user is SUPERADMIN, then editable (not readonly)
   return !props.isUpdateMode && isCurrentUserAccommodationOwner.value
 })
 
-// Watch for external changes (from parent/API) - ✅ ENHANCED for prefill
+// ✅ NEW: Fetch users dari API
+const fetchUsers = async () => {
+  try {
+    loadingUsers.value = true
+    console.log('🚀 Fetching users...')
+    
+    const apiUrl = import.meta.env.VITE_API_PROFILE_URL || 'http://localhost:8081/api/v1'
+    const headers = getAuthHeaders()
+
+    const response = await fetch(`${apiUrl}/users`, {
+      method: 'GET',
+      headers: headers
+    })
+
+    if (!response.ok) {
+      throw new Error(`Failed to fetch users: HTTP ${response.status}`)
+    }
+
+    const data = await response.json()
+    console.log('📥 Users response:', data)
+    
+    // ✅ Extract users dari response (adjust sesuai struktur response Anda)
+    users.value = data.data || data || []
+    console.log('✅ Users loaded:', users.value.length)
+    
+  } catch (err) {
+    console.error('❌ Error fetching users:', err)
+    users.value = []
+  } finally {
+    loadingUsers.value = false
+  }
+}
+
+// ✅ NEW: Watch owner ID change - auto-fill owner name
+watch(() => {
+  const createForm = localForm.value as CreatePropertyRequest
+  return createForm.ownerId
+}, (newOwnerId) => {
+  if (!newOwnerId || !isInitialized.value) return
+  
+  console.log('🔄 Owner ID changed:', newOwnerId)
+  
+  // Find user by ID
+  const selectedUser = users.value.find(u => u.id === newOwnerId)
+  if (selectedUser) {
+    const createForm = localForm.value as CreatePropertyRequest
+    createForm.ownerName = selectedUser.name
+    console.log('✅ Owner Name auto-filled:', selectedUser.name)
+    emitUpdate()
+  }
+})
+
+// ✅ NEW: Watch owner name change - auto-fill owner ID
+watch(() => {
+  const createForm = localForm.value as CreatePropertyRequest
+  return createForm.ownerName
+}, (newOwnerName) => {
+  if (!newOwnerName || !isInitialized.value || isCurrentUserAccommodationOwner.value) return
+  
+  console.log('🔄 Owner Name changed:', newOwnerName)
+  
+  // Find user by name
+  const selectedUser = users.value.find(u => u.name === newOwnerName)
+  if (selectedUser) {
+    const createForm = localForm.value as CreatePropertyRequest
+    createForm.ownerId = selectedUser.id
+    console.log('✅ Owner ID auto-filled:', selectedUser.id)
+    emitUpdate()
+  }
+})
+
+// Watch for external changes (from parent/API)
 watch(() => props.modelValue, (newVal) => {
   if (newVal && !isInitialized.value) {
     console.log('🔄 Initial form setup with:', newVal)
     localForm.value = { ...newVal }
     
-    // ✅ Set province code from API data (for both create & update)
+    // ✅ Set province code from API data
     if ('province' in newVal && newVal.province > 0) {
       console.log('📍 Setting province from API:', newVal.province)
       const provinceData = provinceStore.getProvinceByInteger(newVal.province)
@@ -110,7 +196,6 @@ watch(() => props.modelValue, (newVal) => {
     if (!props.isUpdateMode && isCurrentUserAccommodationOwner.value) {
       const createForm = newVal as CreatePropertyRequest
       
-      // Auto-fill with current user data if empty
       if (!createForm.ownerId && authStore.user?.id) {
         createForm.ownerId = authStore.user.id
         console.log('✅ Owner ID prefilled with current user:', authStore.user.id)
@@ -124,23 +209,12 @@ watch(() => props.modelValue, (newVal) => {
       localForm.value = { ...createForm }
     }
     
-    // ✅ Prefill property type if provided
-    if ('type' in newVal && newVal.type > 0) {
-      console.log('📝 Property type prefilled:', newVal.type)
-    }
-    
     isInitialized.value = true
-    console.log('✅ Form initialized:', {
-      province: (newVal as any).province,
-      selectedProvinceCode: selectedProvinceCode.value,
-      ownerName: (newVal as any).ownerName,
-      ownerId: (newVal as any).ownerId
-    })
+    console.log('✅ Form initialized')
   } else if (newVal && isInitialized.value && JSON.stringify(newVal) !== JSON.stringify(localForm.value)) {
     console.log('🔄 External form update:', newVal)
     localForm.value = { ...newVal }
     
-    // ✅ Also update province code if it changed
     if ('province' in newVal && newVal.province > 0) {
       const provinceData = provinceStore.getProvinceByInteger(newVal.province)
       if (provinceData) {
@@ -153,16 +227,12 @@ watch(() => props.modelValue, (newVal) => {
 // Emit update to parent
 const emitUpdate = () => {
   if (isInitialized.value) {
-    console.log('📤 Emitting update:', {
-      form: localForm.value,
-      selectedProvinceCode: selectedProvinceCode.value,
-      province: (localForm.value as any).province
-    })
+    console.log('📤 Emitting update:', localForm.value)
     emit('update:modelValue', { ...localForm.value })
   }
 }
 
-// ✅ Watch province code changes and update form
+// Watch province code changes
 watch(selectedProvinceCode, (newCode) => {
   if (!isInitialized.value) {
     console.log('⏳ Not initialized yet, skipping province code update')
@@ -341,6 +411,32 @@ const handleProvinceChange = (value: number) => {
   propertyProvince.value = value
 }
 
+// ✅ NEW: Handle owner ID change
+const handleOwnerIdChange = (value: string) => {
+  // ✅ Prevent change if user is ACCOMMODATION_OWNER
+  if (isCurrentUserAccommodationOwner.value) {
+    console.warn('⚠️ Owner ID cannot be changed for Accommodation Owner')
+    return
+  }
+  
+  const createForm = localForm.value as CreatePropertyRequest
+  createForm.ownerId = value
+  emitUpdate()
+}
+
+// ✅ NEW: Handle owner name change
+const handleOwnerNameChange = (value: string) => {
+  // ✅ Prevent change if user is ACCOMMODATION_OWNER
+  if (isCurrentUserAccommodationOwner.value) {
+    console.warn('⚠️ Owner Name cannot be changed for Accommodation Owner')
+    return
+  }
+  
+  const createForm = localForm.value as CreatePropertyRequest
+  createForm.ownerName = value
+  emitUpdate()
+}
+
 const handleRoomTypesChange = (roomTypes: any[]) => {
   if (props.isUpdateMode) {
     (localForm.value as UpdatePropertyRequest).roomTypes = roomTypes
@@ -377,14 +473,19 @@ onMounted(async () => {
     await provinceStore.fetchProvinces()
     console.log('✅ Provinces loaded')
     
-    // ✅ Log current user role for debugging
+    // ✅ NEW: Fetch users jika SUPERADMIN
+    if (isCurrentUserSuperAdmin.value) {
+      console.log('👤 Current user is SUPERADMIN, fetching users...')
+      await fetchUsers()
+    }
+    
     console.log('👤 Current user:', {
       name: authStore.user?.name,
       role: authStore.user?.role,
       id: authStore.user?.id
     })
   } catch (err) {
-    console.warn('⚠️ Failed to load provinces:', err)
+    console.warn('⚠️ Failed to load data:', err)
   }
 })
 </script>
@@ -399,7 +500,7 @@ onMounted(async () => {
         <strong>📍 Create Mode (Accommodation Owner):</strong> Owner Name & Owner ID are auto-filled and cannot be changed.
       </div>
       <div v-else class="text-green-800">
-        <strong>🔓 Create Mode (Superadmin):</strong> You can modify all owner information.
+        <strong>🔓 Create Mode (Superadmin):</strong> You can select owner from the dropdown.
       </div>
     </div>
 
@@ -431,7 +532,7 @@ onMounted(async () => {
           :required="true"
         />
 
-        <!-- Type - For Both Create & Update Mode -->
+        <!-- Type -->
         <VSelect
           id="type"
           :model-value="propertyType"
@@ -445,7 +546,7 @@ onMounted(async () => {
           <option value="3">Apartment</option>
         </VSelect>
 
-        <!-- Province - For Both Create & Update Mode -->
+        <!-- Province -->
         <ProvinceSelect
           v-model:selected-code="selectedProvinceCode"
           :model-value="propertyProvince"
@@ -453,41 +554,61 @@ onMounted(async () => {
           :required="true"
         />
 
-        <!-- Owner Name - Only for Create Mode -->
+        <!-- ✅ NEW: Owner Dropdown (Only for SUPERADMIN in Create Mode) -->
+        <div v-if="isCreateMode && isCurrentUserSuperAdmin">
+          <label for="ownerId" class="block text-sm font-medium text-gray-700 mb-1">
+            Owner <span class="text-red-500">*</span>
+          </label>
+          <select
+            id="ownerId"
+            :value="createForm.ownerId"
+            @change="(e) => handleOwnerIdChange((e.target as HTMLSelectElement).value)"
+            :disabled="loadingUsers"
+            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:bg-gray-100 disabled:cursor-not-allowed"
+          >
+            <option value="">{{ loadingUsers ? 'Loading users...' : 'Select Owner' }}</option>
+            <option v-for="user in users" :key="user.id" :value="user.id">
+              {{ user.name }} ({{ user.email }})
+            </option>
+          </select>
+        </div>
+
+        <!-- ✅ UPDATED: Owner Name Display (for ACCOMMODATION_OWNER) - DISABLED -->
         <VInput
-          v-if="isCreateMode"
+          v-if="isCreateMode && isCurrentUserAccommodationOwner"
           id="ownerName"
-          v-model="createForm.ownerName"
-          @update:model-value="emitUpdate"
+          :model-value="createForm.ownerName"
+          @update:model-value="handleOwnerNameChange"
           label="Owner Name"
           :required="true"
-          :disabled="shouldOwnerFieldsBeReadonly"
-          :title="shouldOwnerFieldsBeReadonly ? 'Auto-filled with your name (read-only)' : 'Owner name'"
+          :disabled="true"
+          title="Auto-filled with your name (read-only)"
         />
 
-        <!-- Owner ID - Only for Create Mode -->
-        <div v-if="isCreateMode">
-          <VInput
-            id="ownerId"
-            v-model="createForm.ownerId"
-            @update:model-value="emitUpdate"
-            label="Owner ID (UUID)"
-            :required="true"
-            :disabled="shouldOwnerFieldsBeReadonly"
-            :title="shouldOwnerFieldsBeReadonly ? 'Auto-filled with your ID (read-only)' : 'Owner ID'"
-          />
-          <button
-            v-if="isCurrentUserSuperAdmin"
-            type="button"
-            @click="generateUUID"
-            class="mt-1 text-sm text-blue-600 hover:text-blue-800"
-          >
-            Generate UUID
-          </button>
-          <div v-else-if="shouldOwnerFieldsBeReadonly" class="mt-1 text-xs text-gray-500">
-            ℹ️ Your ID is auto-filled and locked
-          </div>
-        </div>
+        <!-- ✅ UPDATED: Owner ID Display (for ACCOMMODATION_OWNER) - DISABLED -->
+        <VInput
+          v-if="isCreateMode && isCurrentUserAccommodationOwner"
+          id="ownerId"
+          :model-value="createForm.ownerId"
+          @update:model-value="handleOwnerIdChange"
+          label="Owner ID (UUID)"
+          :required="true"
+          :disabled="true"
+          :readonly="true"
+          title="Auto-filled with your ID (read-only)"
+        />
+
+        <!-- ✅ UPDATED: Owner Name Display (for SUPERADMIN) - ENABLED only when owner ID selected -->
+        <VInput
+          v-if="isCreateMode && isCurrentUserSuperAdmin"
+          id="ownerName"
+          :model-value="createForm.ownerName"
+          @update:model-value="handleOwnerNameChange"
+          label="Owner Name"
+          :required="true"
+          :disabled="!createForm.ownerId"
+          :title="!createForm.ownerId ? 'Select owner ID first' : 'Owner name (auto-filled)'"
+        />
       </div>
 
       <!-- Address -->
