@@ -44,4 +44,4 @@ deploy:
         sudo docker container prune -f
       "
   only:
-    - delpoyment
+    - deployment
