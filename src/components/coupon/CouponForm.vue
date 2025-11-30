@@ -251,10 +251,18 @@ watch(() => props.initialData, (newData) => {
   }
 }, { immediate: true })
 
+// ✅ NEW: Watch formData changes untuk real-time validation
+watch(formData, (newData) => {
+  // Validate touched fields in real-time
+  touched.value.forEach((field) => {
+    validateField(field)
+  })
+}, { deep: true })
+
 // Computed
 const isFormValid = computed(() => {
   return (
-    formData.value.couponName.trim().length > 0 &&
+    formData.value.couponName.trim().length >= 5 &&
     formData.value.description.trim().length > 0 &&
     formData.value.points > 0 &&
     formData.value.percentOff > 0 &&
@@ -282,6 +290,9 @@ const getFieldError = (field: keyof CouponFormState): string | undefined => {
       const nameValue = value as string
       if (!nameValue || nameValue.trim().length === 0) {
         return 'Coupon name is required'
+      }
+      if (nameValue.trim().length < 5) {
+        return 'Coupon name must be at least 5 characters'
       }
       if (nameValue.length > 100) {
         return 'Coupon name must not exceed 100 characters'

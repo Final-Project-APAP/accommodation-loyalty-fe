@@ -244,7 +244,8 @@ const emit = defineEmits<{
 const router = useRouter()
 const bookingStore = useAccommodationBookingStore()
 
-const bill_api = import.meta.env.VITE_BILL_URL || 'http://localhost:8082/api'
+const BILL_API = import.meta.env.VITE_BILL_URL || 'http://localhost:5175'
+const SELF_FE_URL = import.meta.env.VITE_SELF_URL 
 
 // State
 const actionLoading = ref(false)
@@ -303,7 +304,7 @@ const confirmPayment = async () => {
     
     // ✅ Build redirect URL sesuai format yang diminta
     // Redirect to specific bill detail
-    const url = `${bill_api}/auth-callback?token=${encodeURIComponent(token)}&user=${encodeURIComponent(JSON.stringify(user))}&redirect=${encodeURIComponent(`/bills/${billId}`)}`
+    const url = `${BILL_API}/auth-callback?token=${encodeURIComponent(token)}&user=${encodeURIComponent(JSON.stringify(user))}&redirect=${encodeURIComponent(`/bills/${billId}`)}`
     
     console.log('🔄 Redirecting to Bill FE:', url)
     
@@ -433,10 +434,10 @@ const generateAuthCallbackUrl = (billId: string, redirectPath: string = '/bills'
     
     // Build URL ke accommodation FE auth-callback
     // Yang akan forward ke Bill FE setelah parse token
-    const accommodationFEUrl = 'http://localhost:5173' // Current FE
+    const ACCOMMODATION_FE_URL = SELF_FE_URL // Current FE
     
     // ✅ URL format sesuai contoh
-    const authCallbackUrl = `${accommodationFEUrl}/auth-callback?token=${encodeURIComponent(token)}&user=${encodeURIComponent(JSON.stringify(user))}&redirect=${encodeURIComponent(fullRedirectPath)}`
+    const authCallbackUrl = `${ACCOMMODATION_FE_URL}/auth-callback?token=${encodeURIComponent(token)}&user=${encodeURIComponent(JSON.stringify(user))}&redirect=${encodeURIComponent(fullRedirectPath)}`
     
     console.log('🔗 Generated auth callback URL:', {
       billId,

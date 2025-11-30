@@ -66,7 +66,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAccommodationBookingStore } from '@/stores/accommodationbooking/accommodationbooking.store'
 import { useBillStore } from '@/stores/external/bill.store'
 import BookingForm from '@/components/accommodationbooking/BookingForm.vue'
-import { getAuthHeaders } from '@/utils/auth'  // ✅ ADD THIS
+import { getAuthHeaders } from '@/utils/auth'
 import type { 
   CreateAccommodationBookingRequest,
   CreateAccommodationBookingDetail
@@ -83,42 +83,46 @@ const billStore = useBillStore()
 
 // State
 const roomDetail = ref<CreateAccommodationBookingDetail | null>(null)
+const roomPrice = ref<number>(0)  // ✅ NEW: Store room price locally
 const loading = ref(false)
 const error = ref<string | null>(null)
 
-// ✅ Calculate total price dari booking details
+// ✅ FIXED: Calculate total price dengan roomPrice lokal
 const calculateTotalPrice = (bookingData: CreateAccommodationBookingRequest): number => {
   try {
-    // ✅ Get room price dari availableRooms berdasarkan roomId
-    const room = bookingStore.availableRooms.find(r => r.roomId === bookingData.roomId)
+    console.log('💰 Calculating total price...')
+    console.log('📊 roomPrice ref:', roomPrice.value)
     
-    if (!room || !room.price) {
-      console.warn('⚠️ Room price not found, using 0')
+    // ✅ Use local roomPrice instead of searching in bookingStore
+    const price = roomPrice.value
+    
+    if (!price || price <= 0) {
+      console.warn('⚠️ Room price not available, using 0')
       return 0
     }
 
-    // ✅ Calculate nights
+    // Calculate nights
     const checkInDate = new Date(bookingData.checkIn)
     const checkOutDate = new Date(bookingData.checkOut)
     const nights = Math.ceil((checkOutDate.getTime() - checkInDate.getTime()) / (1000 * 60 * 60 * 24))
     
     console.log('💰 Price calculation:', {
-      roomPrice: room.price,
+      roomPrice: price,
       nights,
-      roomSubtotal: room.price * nights
+      roomSubtotal: price * nights
     })
 
-    // ✅ Room cost
-    let totalPrice = room.price * nights
+    // Room cost
+    let totalPrice = price * nights
 
-    // ✅ Add breakfast cost jika dipilih (50,000 per malam)
+    // Add breakfast cost jika dipilih (50,000 per malam)
     if (bookingData.breakfast) {
       const breakfastCost = 50000 * nights
       console.log('🍳 Breakfast cost:', breakfastCost)
       totalPrice += breakfastCost
     }
 
-    console.log('💰 Total price:', totalPrice)
+    console.log('💰 Final total price:', totalPrice)
     return totalPrice
 
   } catch (err) {
@@ -135,13 +139,19 @@ const createBillForBooking = async (
 ): Promise<{ billId: string; status: string }> => {
   try {
     console.log('💳 === CREATING BILL FOR BOOKING ===')
+    console.log('💵 Total price to charge:', totalPrice)
+    
+    // ✅ Validation: Ensure totalPrice > 0
+    if (totalPrice <= 0) {
+      throw new Error('Total price must be greater than 0')
+    }
     
     const billData: CreateBillRequest = {
       customerId: bookingData.customerId,
-      serviceName: 'accommodation',  // ✅ Hardcoded
-      serviceReferenceId: bookingId,  // ✅ Reference to booking ID
-      amount: totalPrice,  // ✅ Total price dari booking
-      description: 'bill accommodation'  // ✅ Hardcoded description
+      serviceName: 'accommodation',
+      serviceReferenceId: bookingId,
+      amount: totalPrice,
+      description: 'bill accommodation'
     }
 
     console.log('📤 Bill data to create:', billData)
@@ -163,6 +173,7 @@ const handleCreateBooking = async (bookingData: CreateAccommodationBookingReques
   try {
     console.log('🚀 === STARTING BOOKING & BILL CREATION ===')
     console.log('📋 Booking data:', bookingData)
+    console.log('💵 Room price:', roomPrice.value)
     
     // Step 1: Create booking
     console.log('📝 Step 1: Creating booking...')
@@ -177,6 +188,11 @@ const handleCreateBooking = async (bookingData: CreateAccommodationBookingReques
     const totalPrice = calculateTotalPrice(bookingData)
     console.log('💰 Total price calculated:', totalPrice)
 
+    // ✅ Validation before bill creation
+    if (totalPrice <= 0) {
+      throw new Error('Cannot create bill: Total price must be greater than 0. Please check room price and dates.')
+    }
+
     // Step 3: Create bill
     console.log('💳 Step 3: Creating bill for booking...')
     const billResult = await createBillForBooking(bookingData, bookingId, totalPrice)
@@ -187,9 +203,8 @@ const handleCreateBooking = async (bookingData: CreateAccommodationBookingReques
     // Step 4: Navigate to booking detail
     console.log('🚀 Step 4: Navigating to booking detail page...')
     router.push({
-      name: 'BookingDetail',
-      params: { id: bookingId },
-      query: { billId: billResult.billId }  // ✅ Pass bill ID as query param
+      path: `/bookings/${bookingId}`,
+      query: { billId: billResult.billId }
     })
 
     console.log('✅ === BOOKING & BILL CREATION COMPLETE ===')
@@ -197,19 +212,18 @@ const handleCreateBooking = async (bookingData: CreateAccommodationBookingReques
   } catch (error) {
     const errorMsg = error instanceof Error ? error.message : 'Unknown error'
     console.error('❌ Error in booking creation flow:', error)
-        
-    // Alert user
     alert(`❌ Error: ${errorMsg}\n\nPlease try again or contact support.`)
   }
 }
 
-// ✅ Existing methods unchanged
+// ✅ Fetch room detail dengan price dari property detail
 const fetchRoomDetail = async () => {
   try {
     console.log('🚀 === STARTING FETCH ROOM DETAIL ===')
     loading.value = true
     error.value = null
     roomDetail.value = null
+    roomPrice.value = 0  // ✅ Reset price
 
     const roomId = extractedRoomId.value
     console.log('🔍 Room ID to fetch:', roomId)
@@ -224,16 +238,11 @@ const fetchRoomDetail = async () => {
     const apiUrl = `${apiBase}/bookings/create/${roomId}`
     console.log('📡 API URL:', apiUrl)
     
-    // ✅ FIX: Add getAuthHeaders() to include JWT token
     const headers = getAuthHeaders()
-    console.log('🔐 Headers:', {
-      'Content-Type': headers['Content-Type'],
-      'Authorization': headers['Authorization'] ? '✅ Present' : '❌ Missing'
-    })
 
     const response = await fetch(apiUrl, {
       method: 'GET',
-      headers  // ✅ NOW include auth headers with JWT
+      headers
     })
 
     console.log(`📡 Response status:`, response.status)
@@ -251,6 +260,58 @@ const fetchRoomDetail = async () => {
 
     const responseData = data.data
     console.log('📦 Response data object:', responseData)
+
+    // ✅ NEW: If room price not in response, fetch from property detail
+    let price = responseData.roomPrice || 0
+    
+    if (price <= 0 && responseData.propertyId && responseData.roomTypeId) {
+      console.log('💰 Room price not in API response, fetching from property detail...')
+      console.log('🏢 Property ID:', responseData.propertyId)
+      console.log('🛏️ Room Type ID:', responseData.roomTypeId)
+      
+      try {
+        // Fetch property detail to get room type price
+        const propertyUrl = `${apiBase}/property/${responseData.propertyId}`
+        console.log('📡 Property Detail URL:', propertyUrl)
+        
+        const propertyResponse = await fetch(propertyUrl, {
+          method: 'GET',
+          headers
+        })
+
+        if (propertyResponse.ok) {
+          const propertyData = await propertyResponse.json()
+          console.log('📦 Property detail response:', propertyData)
+
+          if (propertyData.data?.roomTypes && Array.isArray(propertyData.data.roomTypes)) {
+            // ✅ Find room type by ID and get price
+            const foundRoomType = propertyData.data.roomTypes.find(
+              (rt: any) => rt.roomTypeId === responseData.roomTypeId
+            )
+
+            if (foundRoomType && foundRoomType.price) {
+              price = foundRoomType.price
+              console.log('✅ Room price extracted from property detail:', price)
+            } else {
+              console.warn('⚠️ Room type not found or price missing')
+            }
+          } else {
+            console.warn('⚠️ No room types in property detail')
+          }
+        } else {
+          console.warn('⚠️ Failed to fetch property detail:', propertyResponse.status)
+        }
+      } catch (fetchErr) {
+        console.error('❌ Error fetching property detail for price:', fetchErr)
+        // Continue anyway, will show error in booking form
+      }
+    } else if (price > 0) {
+      console.log('💰 Room price found in API response:', price)
+    }
+
+    // Set room price
+    roomPrice.value = price
+    console.log('💰 Final room price set:', roomPrice.value)
 
     const roomDetailObj: CreateAccommodationBookingDetail = {
       roomId: responseData.roomId || roomId,

@@ -27,9 +27,9 @@
         </button>
       </div>
 
-      <!-- ✅ Fix: Use submit-update event instead of submit -->
+      <!-- Property Form -->
       <PropertyForm
-        v-else-if="propertyData"
+        v-else-if="propertyData && form"
         v-model="form"
         :is-update-mode="true"
         :title="`Update Property - ${propertyData.propertyName}`"
@@ -46,16 +46,10 @@
 
 <script setup lang="ts">
 import { ref, onMounted, watch } from 'vue'
-import { useRouter, useRoute, RouterLink } from 'vue-router'
+import { useRouter, useRoute } from 'vue-router'
 import { usePropertyStore } from '@/stores/property/property.store'
-import type { UpdatePropertyRequest, PropertyDetailUpdateResponse } from '@/interfaces/property.interface'
-
+import type { UpdatePropertyRequest, PropertyDetailResponse } from '@/interfaces/property.interface'
 import PropertyForm from '@/components/property/PropertyForm.vue'
-
-// Props
-const props = defineProps<{
-  id?: string
-}>()
 
 // Router
 const router = useRouter()
@@ -66,7 +60,7 @@ const propertyStore = usePropertyStore()
 
 // Reactive data
 const error = ref<string>('')
-const propertyData = ref<PropertyDetailUpdateResponse | null>(null)
+const propertyData = ref<PropertyDetailResponse | null>(null)
 const form = ref<UpdatePropertyRequest>({
   propertyId: '',
   propertyName: '',
@@ -79,20 +73,27 @@ const form = ref<UpdatePropertyRequest>({
 
 // Get property ID from route
 const getPropertyId = (): string => {
-  return props.id || route.params.id as string
+  return route.params.id as string
 }
 
-// Load property data for editing
+// ✅ Load property data
 const loadPropertyData = async () => {
   try {
     error.value = ''
     const propertyId = getPropertyId()
-    console.log('🚀 Loading property data for update:', propertyId)
+    console.log('🚀 Loading property detail for update:', propertyId)
     
-    const data = await propertyStore.fetchPropertyDetailForUpdate(propertyId)
+    const data = await propertyStore.fetchPropertyById(propertyId)
     propertyData.value = data
     
-    console.log('📝 Property data loaded:', data)
+    console.log('📝 Property detail loaded:', {
+      propertyId: data.propertyId,
+      propertyName: data.propertyName,
+      type: data.type,
+      province: data.province,
+      address: data.address,
+      roomTypesCount: data.roomTypes?.length
+    })
     
   } catch (err) {
     console.error('❌ Error loading property data:', err)
@@ -100,45 +101,84 @@ const loadPropertyData = async () => {
   }
 }
 
-// ✅ Fix: Remove watcher to prevent infinite loop
-// Watch for property data changes and populate form
+// ✅ Watch for property data changes and populate form
 watch(propertyData, (newProperty) => {
   if (newProperty) {
-    console.log('📝 Populating form with property data:', newProperty)
+    console.log('📝 Populating form with property detail data')
     
-    // ✅ Set form data only once when property data is loaded
-    const newForm = {
+    // ✅ Map roomTypes properly with all fields
+    const mappedRoomTypes = (newProperty.roomTypes || []).map(rt => {
+      console.log('🏠 Mapping room type:', {
+        roomTypeId: rt.roomTypeId,
+        price: rt.price,
+        description: rt.description,
+        // ✅ Handle optional capacity & facility fields
+        capacity: (rt as any).capacity || 1,
+        facility: (rt as any).facility || ''
+      })
+      
+      return {
+        roomTypeId: rt.roomTypeId || '',
+        price: rt.price || 0,
+        description: rt.description || '',
+        // ✅ Use type assertion for optional fields
+        capacity: ((rt as any).capacity as number) || 1,
+        facility: ((rt as any).facility as string) || ''
+      }
+    })
+    
+    // ✅ Create form data with all fields from PropertyDetailResponse
+    const newForm: UpdatePropertyRequest = {
       propertyId: newProperty.propertyId || '',
       propertyName: newProperty.propertyName || '',
       propertyType: newProperty.type || 0,
       province: newProperty.province || 0,
       address: newProperty.address || '',
       description: newProperty.description || '',
-      roomTypes: (newProperty.roomTypes || []).map(rt => ({
-        roomTypeId: rt.roomTypeId || '',
-        price: rt.price || 0,
-        description: rt.description || '',
-        capacity: rt.capacity || 1,
-        facility: rt.facility || ''
-      }))
+      roomTypes: mappedRoomTypes
     }
     
-    // Only update if it's actually different
-    if (JSON.stringify(form.value) !== JSON.stringify(newForm)) {
-      form.value = newForm
-      console.log('📝 Form populated with room types:', form.value.roomTypes.length)
-    }
+    console.log('✅ Form data populated:')
+    console.log('  - propertyId:', newForm.propertyId)
+    console.log('  - propertyName:', newForm.propertyName)
+    console.log('  - propertyType:', newForm.propertyType)
+    console.log('  - province:', newForm.province)
+    console.log('  - address:', newForm.address)
+    console.log('  - roomTypes:', newForm.roomTypes)
+    
+    // Update form
+    form.value = newForm
   }
-}, { immediate: true })
+}, { deep: true, immediate: true })
 
-// ✅ Fix: Proper type for handleSubmit
+// ✅ Handle form submission
 const handleSubmit = async (data: UpdatePropertyRequest) => {
   try {
     error.value = ''
     
-    console.log('🚀 Updating property:', data)
+    console.log('🚀 Submitting property update:', {
+      propertyId: data.propertyId,
+      propertyName: data.propertyName,
+      propertyType: data.propertyType,
+      province: data.province,
+      roomTypesCount: data.roomTypes.length
+    })
     
-    const result = await propertyStore.updatePropertyWithRoomTypes(data)
+    // ✅ Ensure all roomTypes have required fields
+    const validRoomTypes = data.roomTypes.map(rt => ({
+      roomTypeId: rt.roomTypeId || '',
+      price: rt.price || 0,
+      description: rt.description || '',
+      capacity: rt.capacity || 1,
+      facility: rt.facility || ''
+    }))
+    
+    const submitData: UpdatePropertyRequest = {
+      ...data,
+      roomTypes: validRoomTypes
+    }
+    
+    const result = await propertyStore.updatePropertyWithRoomTypes(submitData)
     console.log('✅ Property updated successfully:', result)
     
     // Redirect to property detail
@@ -157,6 +197,8 @@ const goBack = () => {
 
 // Load data on mount
 onMounted(async () => {
+  console.log('🎯 UpdatePropertyView mounted')
+  console.log('📍 Route params:', route.params)
   await loadPropertyData()
 })
 </script>

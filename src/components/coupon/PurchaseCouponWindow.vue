@@ -2,25 +2,34 @@
   <!-- ✅ Modal Backdrop -->
   <Teleport to="body">
     <transition name="modal-fade">
-      <div v-if="isOpen" class="fixed inset-0 bg-black bg-opacity-50 z-40 flex items-center justify-center p-4">
-        <!-- ✅ Modal Container -->
-        <div class="bg-white rounded-lg shadow-2xl max-w-md w-full transform transition-all">
-          <!-- ✅ Modal Header -->
-          <div class="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-6 flex items-center justify-between rounded-t-lg">
+      <div 
+        v-if="isOpen" 
+        class="fixed inset-0 bg-black/50 z-40 flex items-center justify-center p-4 pt-20 pb-4"
+        @click="handleBackdropClick"
+      >
+        <!-- ✅ Modal Container - Fixed Max Height with Flexbox -->
+        <div 
+          @click.stop
+          class="bg-white rounded-lg shadow-2xl max-w-md w-full transform transition-all flex flex-col max-h-[calc(100vh-120px)]"
+        >
+          <!-- ✅ Modal Header - Fixed Height -->
+          <div class="bg-gradient-to-r from-blue-600 to-blue-700 text-white p-6 flex items-center justify-between rounded-t-lg flex-shrink-0">
             <h2 class="text-xl font-bold flex items-center gap-3">
               <i class="fas fa-shopping-cart"></i>
               Confirm Purchase
             </h2>
             <button
               @click="handleCancel"
+              type="button"
               class="text-white hover:bg-blue-500 p-2 rounded-lg transition-colors"
+              aria-label="Close modal"
             >
               <i class="fas fa-times text-lg"></i>
             </button>
           </div>
 
-          <!-- ✅ Modal Body -->
-          <div class="p-6 space-y-6">
+          <!-- ✅ Modal Body - Scrollable Content -->
+          <div class="p-6 space-y-6 overflow-y-auto flex-1">
             <!-- ✅ Current Loyalty Points Section -->
             <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
               <div class="flex items-center justify-between">
@@ -38,7 +47,7 @@
 
             <!-- ✅ Coupon Details Section -->
             <div class="space-y-4">
-              <h3 class="font-semibold text-gray-900">Coupon Details</h3>
+              <h3 class="font-semibold text-gray-900 text-lg">Coupon Details</h3>
 
               <!-- Coupon Name -->
               <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
@@ -50,10 +59,10 @@
 
               <!-- Coupon Description -->
               <div class="p-3 bg-gray-50 rounded-lg">
-                <p class="text-gray-600 text-sm mb-1 flex items-center gap-2">
+                <p class="text-gray-600 text-sm mb-2 flex items-center gap-2">
                   <i class="fas fa-align-left text-blue-600"></i>Description
                 </p>
-                <p class="text-gray-900 text-sm line-clamp-2">{{ coupon.description }}</p>
+                <p class="text-gray-900 text-sm">{{ coupon.description }}</p>
               </div>
 
               <!-- Discount Percentage -->
@@ -67,7 +76,7 @@
 
             <!-- ✅ Cost Section -->
             <div class="space-y-3 py-4 border-t border-b border-gray-200">
-              <h3 class="font-semibold text-gray-900">Transaction Details</h3>
+              <h3 class="font-semibold text-gray-900 text-lg">Transaction Details</h3>
 
               <!-- Points Required -->
               <div class="flex items-center justify-between">
@@ -88,9 +97,9 @@
               </div>
             </div>
 
-            <!-- ✅ Error Message -->
+            <!-- ✅ Error Message - Insufficient Points -->
             <div v-if="insufficientPoints" class="bg-red-50 border border-red-200 rounded-lg p-4 flex items-start gap-3">
-              <i class="fas fa-exclamation-circle text-red-600 text-lg mt-1"></i>
+              <i class="fas fa-exclamation-circle text-red-600 text-lg mt-1 flex-shrink-0"></i>
               <div>
                 <h4 class="font-semibold text-red-900">Insufficient Points</h4>
                 <p class="text-red-700 text-sm mt-1">
@@ -104,22 +113,22 @@
 
             <!-- ✅ Processing Message -->
             <div v-if="isProcessing" class="bg-blue-50 border border-blue-200 rounded-lg p-4 flex items-center gap-3">
-              <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600"></div>
+              <div class="animate-spin rounded-full h-5 w-5 border-b-2 border-blue-600 flex-shrink-0"></div>
               <p class="text-blue-700 font-medium">Processing your purchase...</p>
             </div>
 
             <!-- ✅ Success Message -->
-            <div v-if="hasSuccessMessage" class="bg-green-50 border border-green-200 rounded-lg p-4 flex items-start gap-3">
-              <i class="fas fa-check-circle text-green-600 text-lg mt-1"></i>
+            <div v-if="hasSuccessMessage" class="bg-green-50 border border-green-200 rounded-lg p-4 flex items-start gap-3 animate-pulse">
+              <i class="fas fa-check-circle text-green-600 text-lg mt-1 flex-shrink-0"></i>
               <div>
-                <h4 class="font-semibold text-green-900">Purchase Successful!</h4>
+                <h4 class="font-semibold text-green-900">✅ Purchase Successful!</h4>
                 <p class="text-green-700 text-sm mt-1">{{ successMessage }}</p>
               </div>
             </div>
 
             <!-- ✅ Confirmation Message -->
             <div v-if="!insufficientPoints && !isProcessing && !hasSuccessMessage" class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 flex items-start gap-3">
-              <i class="fas fa-info-circle text-yellow-600 text-lg mt-1"></i>
+              <i class="fas fa-info-circle text-yellow-600 text-lg mt-1 flex-shrink-0"></i>
               <div>
                 <h4 class="font-semibold text-yellow-900">Confirm Purchase?</h4>
                 <p class="text-yellow-700 text-sm mt-1">
@@ -129,27 +138,29 @@
             </div>
           </div>
 
-          <!-- ✅ Modal Footer -->
-          <div class="bg-gray-50 px-6 py-4 rounded-b-lg flex gap-3 border-t border-gray-200">
+          <!-- ✅ Modal Footer - Sticky at Bottom -->
+          <div class="bg-gray-50 px-6 py-4 rounded-b-lg flex gap-3 border-t border-gray-200 flex-shrink-0">
             <!-- Cancel Button -->
             <button
               @click="handleCancel"
               :disabled="isProcessing"
-              class="flex-1 px-4 py-2 bg-gray-200 text-gray-700 font-semibold rounded-lg hover:bg-gray-300 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+              type="button"
+              class="flex-1 px-4 py-2.5 bg-gray-200 text-gray-700 font-semibold rounded-lg hover:bg-gray-300 transition-colors disabled:bg-gray-300 disabled:cursor-not-allowed disabled:text-gray-400 flex items-center justify-center gap-2"
             >
               <i class="fas fa-times"></i>
               Cancel
             </button>
 
-            <!-- ✅ FIXED: Confirm/Purchase Button with proper type -->
+            <!-- ✅ Confirm/Purchase Button -->
             <button
               @click="handleConfirmPurchase"
               :disabled="isConfirmDisabled"
+              type="button"
               :class="[
-                'flex-1 px-4 py-2 font-semibold rounded-lg transition-colors flex items-center justify-center gap-2',
+                'flex-1 px-4 py-2.5 font-semibold rounded-lg transition-colors flex items-center justify-center gap-2',
                 isConfirmDisabled
                   ? 'bg-gray-300 text-gray-500 cursor-not-allowed'
-                  : 'bg-green-600 text-white hover:bg-green-700'
+                  : 'bg-green-600 text-white hover:bg-green-700 active:bg-green-800'
               ]"
             >
               <i v-if="!isProcessing" class="fas fa-check-circle"></i>
@@ -164,7 +175,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useLoyaltyStore } from '@/stores/loyalty/loyalty.store'
 import type { CouponResponse } from '@/interfaces/loyalty.interface'
 
@@ -201,14 +212,23 @@ const pointsAfterPurchase = computed(() => {
   return props.currentPoints - props.coupon.points
 })
 
-// ✅ FIX: Boolean computed untuk successMessage check
 const hasSuccessMessage = computed(() => {
   return successMessage.value !== null
 })
 
-// ✅ FIX: Boolean computed untuk disable button
 const isConfirmDisabled = computed(() => {
   return insufficientPoints.value || isProcessing.value || hasSuccessMessage.value
+})
+
+// ✅ Watch for modal open/close to reset state
+watch(() => props.isOpen, (newVal) => {
+  if (!newVal) {
+    // Reset state when modal closes
+    setTimeout(() => {
+      isProcessing.value = false
+      successMessage.value = null
+    }, 300) // Wait for transition animation
+  }
 })
 
 // Methods
@@ -221,6 +241,13 @@ const handleCancel = () => {
   
   // Close modal
   emit('close')
+}
+
+const handleBackdropClick = () => {
+  // Only close if not processing
+  if (!isProcessing.value) {
+    handleCancel()
+  }
 }
 
 const handleConfirmPurchase = async () => {
@@ -296,6 +323,10 @@ defineExpose({
   animation: slideUp 0.3s ease;
 }
 
+.modal-fade-leave-active > div {
+  animation: slideDown 0.3s ease;
+}
+
 @keyframes slideUp {
   from {
     transform: translateY(20px);
@@ -307,18 +338,44 @@ defineExpose({
   }
 }
 
-/* Line clamp for description */
-.line-clamp-2 {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
+@keyframes slideDown {
+  from {
+    transform: translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateY(20px);
+    opacity: 0;
+  }
 }
 
 /* Responsive design */
 @media (max-width: 640px) {
   .max-w-md {
-    max-width: 100%;
+    max-width: calc(100% - 1rem);
   }
+}
+
+:global(body.modal-open) {
+  overflow: hidden;
+}
+
+/* ✅ Custom scrollbar styling (optional) */
+.overflow-y-auto::-webkit-scrollbar {
+  width: 6px;
+}
+
+.overflow-y-auto::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  border-radius: 10px;
+}
+
+.overflow-y-auto::-webkit-scrollbar-thumb {
+  background: #888;
+  border-radius: 10px;
+}
+
+.overflow-y-auto::-webkit-scrollbar-thumb:hover {
+  background: #555;
 }
 </style>

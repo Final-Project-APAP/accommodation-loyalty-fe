@@ -181,14 +181,13 @@ const fetchBookingDetail = async () => {
 // ✅ Fetch additional data for dropdown population
 const fetchAdditionalData = async () => {
   try {
-    if (!updateData.value) return
+    if (!updateData.value || !bookingDetail.value) return
 
     console.log('🔄 Fetching additional data for dropdowns...')
 
-    // ✅ Fetch properties first
+    // ✅ Step 1: Fetch properties
     await bookingStore.fetchAvailableProperties()
     
-    // ✅ Find property by name matching
     const properties = bookingStore.availableProperties
     const matchingProperty = properties.find(p => 
       bookingDetail.value?.propertyName && 
@@ -199,10 +198,9 @@ const fetchAdditionalData = async () => {
       updateData.value.propertyId = matchingProperty.propertyId
       console.log('✅ Found matching property:', matchingProperty.propertyId)
       
-      // ✅ Fetch room types for this property
+      // ✅ Step 2: Fetch room types for this property
       await bookingStore.fetchRoomTypesByProperty(matchingProperty.propertyId)
       
-      // ✅ Find room type by capacity or other criteria
       const roomTypes = bookingStore.availableRoomTypes
       const matchingRoomType = roomTypes.find(rt => 
         rt.capacity >= (updateData.value?.capacity || 1)
@@ -213,19 +211,52 @@ const fetchAdditionalData = async () => {
         updateData.value.roomTypeCapacity = matchingRoomType.capacity
         console.log('✅ Found matching room type:', matchingRoomType.roomTypeId)
         
-        // ✅ Generate room ID based on room name
-        const roomName = updateData.value.roomName
-        updateData.value.roomId = `${matchingProperty.propertyId}-${roomName}`
-        
-        console.log('✅ Generated room ID:', updateData.value.roomId)
+        // ✅ Step 3: Fetch available rooms untuk room type ini
+        // IMPORTANT: Include booking dates dan exclude current booking
+        try {
+          await bookingStore.fetchAvailableRooms(
+            matchingRoomType.roomTypeId,
+            updateData.value.checkIn,
+            updateData.value.checkOut,
+            updateData.value.bookingId  // ✅ Exclude current booking
+          )
+          
+          console.log('✅ Available rooms fetched:', bookingStore.availableRooms.length)
+          console.log('📋 Available rooms:', bookingStore.availableRooms)
+          
+          // ✅ Step 4: Find room by name dan set roomId
+          const rooms = bookingStore.availableRooms
+          const matchingRoom = rooms.find(r => 
+            r.name?.toLowerCase() === updateData.value?.roomName?.toLowerCase() ||
+            r.name?.toLowerCase() === updateData.value?.roomName?.toLowerCase()
+          )
+          
+          if (matchingRoom) {
+            updateData.value.roomId = matchingRoom.roomId
+          } else {
+            console.warn('⚠️ Room not found by name:', updateData.value.roomName)
+            
+            // ✅ Fallback: Set first available room
+            if (rooms.length > 0) {
+              updateData.value.roomId = rooms[0].roomId
+              console.log('✅ Using first available room:', rooms[0].roomId)
+            }
+          }
+          
+        } catch (roomErr) {
+          console.error('⚠️ Error fetching available rooms:', roomErr)
+          // Continue anyway - user dapat memilih manual
+        }
       }
     }
 
-    console.log('✅ Final update data:', updateData.value)
+    console.log('✅ Final update data with all IDs:', updateData.value)
 
   } catch (err) {
     console.error('❌ Error fetching additional data:', err)
-    // ✅ Don't throw error here, just log it
+    toast.error('Warning: Some fields may not be pre-filled', {
+      description: 'You can manually select them'
+    })
   }
 }
 
